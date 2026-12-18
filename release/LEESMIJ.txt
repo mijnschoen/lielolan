@@ -1,0 +1,229 @@
+﻿LieLoLan-pakket @@VERSIE@@ – LEESMIJ
+=====================================
+
+WAT ZIT ER IN DIT PAKKET
+------------------------
+LieLoLan\
+  lielolan-cs2.exe    De CS2-tool met schermen (aanbevolen). Server starten en
+                      bedienen, live scorebord, statistieken (wedstrijd, ronde,
+                      serie, dag, weekend), export en een mapstemming via de
+                      chat (!1, !2, ...). Geen installatie.
+  LieLoLan-CS2.bat    De terugvaloptie: dezelfde bediening (server, firewall,
+                      modi, maps, pauze, warmup, bots, eigen commando's), maar
+                      zonder statistieken. Geen installatie.
+  Handboek.html       Het LieLoLan-handboek, offline. Dubbelklik om het in de
+                      browser te openen (voorbereiding, thuistest, CS2-
+                      handleiding, mapadvies, teamverdeler, alle spellen).
+                      De downloadknoppen in het handboek werken offline niet;
+                      dat hoeft ook niet: beide tools zitten al in dit pakket.
+  LEESMIJ.txt         Dit bestand.
+
+Welke tool wanneer?
+- Gebruik lielolan-cs2.exe. Die doet alles wat de .bat doet, plus statistieken
+  en de mapstemming.
+- Doet de exe het niet (SmartScreen, virusscanner, rare weergave), gebruik dan
+  LieLoLan-CS2.bat. Beide gebruiken hetzelfde bestand lielo-cs2.ini en dezelfde
+  spelregels. De exe kan de serverlogs achteraf inlezen (I in F6 Log), dus de
+  statistieken zijn niet verloren als je even de .bat gebruikt.
+Alles blijft op jullie eigen pc's; er gaat niets naar internet.
+
+
+SNEL STARTEN
+------------
+1. Pak de zip uit naar een eigen map (bijv. op het bureaublad). Laat de exe en
+   de .bat samen in de map LieLoLan staan: dan delen ze lielo-cs2.ini.
+   Niet starten vanuit de zip zelf.
+2. SmartScreen ("Windows heeft uw pc beschermd") bij de exe of de .bat: klik
+   op "Meer info" en dan op "Toch uitvoeren". Eén keer per pc. Of vooraf:
+   rechtsklik op het bestand > Eigenschappen > onderaan "Blokkering opheffen"
+   aanvinken > OK. Blokkeert de virusscanner de exe (komt soms voor bij
+   zelfgebouwde programma's): gebruik de .bat.
+3. Start lielolan-cs2.exe en maximaliseer het venster (minstens 80 tekens
+   breed; 120 of meer is het mooist). Afsluiten met Q (of Ctrl+C); de
+   CS2-server blijft dan gewoon draaien.
+
+Host (de pc waar de CS2-server draait, meestal de sterkste pc):
+- F5 Instellingen: Rol = stats.
+- F1 Bediening: één keer F (firewall, vraagt om beheerdersrechten), zodat de
+  anderen kunnen verbinden. Daarna H (server starten) en een map.
+- Het IP-adres en wachtwoord zie je met I. Zelf joinen in CS2 (console):
+  connect localhost:27015
+Andere pc's:
+- Spelen: in de CS2-console  connect <IP van de host>:27015
+- Wie de server ook wil bedienen, start de exe en zet in F5: eerst
+  Rol = bediening, dan Server = IP van de host en het RCON-wachtwoord.
+Firewall: alleen de host heeft F nodig. Uitzondering: zet je de statistieken
+op een andere pc dan de host (daar Rol = stats, op de host Rol = bediening),
+dan heeft die pc een regel nodig voor poort 27080: F op die pc, of kies
+"Privé netwerk" als Windows erom vraagt.
+Met de .bat: host kiest F (eenmalig) en daarna H; anderen kiezen V en vullen
+het IP en wachtwoord van de host in.
+
+
+DE VIER REGELS VOOR DE LAN
+--------------------------
+1. Alleen de host (de pc waar de CS2-server draait) gebruikt Rol = stats.
+   Op elke andere pc: Rol = bediening (F5), anders "steelt" die pc de live
+   logregels van de host.
+2. Competitive: druk na het kiezen van de map W (warmup stoppen). Pas daarna
+   tellen de rondes; tijdens de warmup telt er niets.
+3. Deathmatch, Arms Race en Workshop-aim leveren GEEN statistieken op.
+4. Map of modus gewisseld buiten de tool (.bat, console, in-game stemming)?
+   Druk L (logsetup opnieuw). Vergeet je het, dan doet de tool het zelf na
+   90 s stilte (als er spelers op de server zijn).
+
+
+HANDLEIDING lielolan-cs2.exe
+----------------------------
+Instellingen staan in lielo-cs2.ini naast de exe; de gegevens (logregels,
+spelers, export) in de map lielolan-data daarnaast. De tool kan maar één keer
+tegelijk draaien met dezelfde datamap.
+
+F5 Instellingen (op/neer, Enter = wijzigen, alles wordt direct opgeslagen):
+- Server / Poort / Wachtwoord: IP van de host, poort (standaard 27015) en het
+  RCON-wachtwoord. Op de host zet H dit vanzelf goed. Het wachtwoord mag geen
+  " of ; bevatten.
+- Team1 / Team2: teamnamen (team A begint als CT), liever zonder diakrieten
+  en emoji (de CS2-chat toont die misschien niet goed).
+- Rol: stats (er kan er maar één zijn, aanbevolen: de host) of bediening.
+  Zonder Rol in de ini kiest de tool zelf: stats als Server deze pc is,
+  anders bediening. Zet je Server op een andere pc, dan wordt de rol vanzelf
+  bediening (met een melding).
+- Demo: GOTV-demo's opnemen (aan/uit, test thuis).
+- Logbestanden bij start: aan = bij de start de serverlogs op deze pc inlezen
+  (vult gaten). Alleen uitzetten als de thuistest verdubbeling liet zien.
+
+Toetsen overal: Tab / Shift+Tab of F1–F7 = ander scherm, E = exporteren,
+Q = afsluiten. In een dialoog: pijltjes + Enter, Esc = terug, bevestigen met
+J of Enter, N = nee. Plakken (Ctrl+V of rechtermuisknop) mag.
+
+F1 Bediening – dezelfde letters als de .bat:
+  H server starten (op deze pc)     F firewall (beheerder)
+  I info: IP-adres en wachtwoord    V naar Instellingen
+  1–4, 6  modus kiezen, daarna de map (aanraders bovenaan)
+  5 fun-ronde + map                 7 Retakes: aantal spelers + map
+  8 Workshop-map                    O oneven teams
+  W warmup stoppen (comp: nodig!)   P pauze   U verder
+  R herstart (bevestigen)           S teams wisselen
+  B bots eruit                      A regels opnieuw sturen
+  C eigen commando                  L logsetup opnieuw sturen
+F2 Live – scorebord van de lopende (of laatste) wedstrijd: stand, rondes,
+  per speler K/D/A, ADR, HS%, schade.
+F3 Statistieken – links/rechts = soort (wedstrijd, ronde, serie, dag,
+  weekend), op/neer = welke, T = spelers/teams, S/Shift+S = sorteren,
+  O = volgorde, M = handmatige uitslag (bijv. "de_dust2 13 9" of
+  "de_dust2 13 9 21:30"), X = handmatige uitslag intrekken, E = exporteren
+  (CSV's + samenvatting.txt in lielolan-data\export; opent in Excel),
+  C = samenvatting naar het klembord (voor de groepsapp).
+F4 Spelers – Steam-ID's met naam en vast team. A/B = vast team, X = geen
+  vast team, N of Enter = naam, + = toevoegen, D = verwijderen,
+  1/2 = naam van team A/B.
+F6 Log – meldingen, RCON-antwoorden, laatste logregels. I = serverlogs
+  opnieuw inlezen, L = logsetup opnieuw.
+F7 Stemming – K wisselt de soort:
+  a: nieuwe map in de huidige modus. Spatie = optie aan/uit (2 tot 5),
+     M = andere modus, H = terug naar huidige modus en map.
+  b: modus + map ("pakketten"). N = nieuw, R = bewerken, X = verwijderen.
+     Lijst in lielolan-data\stempakketten.txt, één per regel:
+     naam | modus (1-7) | map | extra   bijv.  Messen op Office | 5 | cs_office | 1
+  D = duur (standaard 30 s), G of Enter = starten. Spelers typen !1, !2, ...
+  in de chat (de laatste stem telt). Halverwege de tussenstand, aan het eind
+  de uitslag, na 5 s de wissel. Op het scherm: +/- = stem met de hand,
+  Enter = optie direct kiezen, X = afbreken. Gelijkspel of geen stemmen: de
+  huidige map blijft als die meedoet, anders loting.
+Statusbalk: RCON ok?, logstroom (laatste regel x s geleden), aantal regels,
+versie.
+
+Wat telt: rondes met een winnaar in comp, wingman, retakes, fun-rondes en
+casual, vanaf Match_Start (comp: na W). Staat mp_teammates_are_enemies aan,
+dan telt een kill op iemand van dezelfde kant als gewone kill.
+"Mogelijke verdubbeling" in de statusbalk of het Log? Dan kloppen de kills
+van die wedstrijd waarschijnlijk niet (te hoog). Doe dan:
+  1. meld het (foto van het scherm);
+  2. zet in F5 "Logbestanden bij start" op uit en druk geen I meer;
+  3. vertrouw voor die wedstrijd op de stand (rondes), niet op de kills.
+
+Extra (in een cmd-venster): lielolan-cs2.exe --version (versie tonen),
+--print-stats (scorebord en weekendtotalen), --headless (alleen logs
+ontvangen, zonder schermen).
+
+
+HANDLEIDING LieLoLan-CS2.bat (terugvaloptie)
+--------------------------------------------
+Dubbelklik LieLoLan-CS2.bat; er opent een zwart venster met het menu
+"LieLoLan CS2". Belangrijkste letters:
+  F firewall (eenmalig, op de host)   H server starten
+  I info: IP en wachtwoord            V verbinding instellen (andere pc's)
+  1–8 modi (comp 24/16, Arms Race, Deathmatch, fun-rondes, Wingman, Retakes,
+      Workshop)                       O oneven teams
+  W warmup stoppen   P pauze   U verder   R herstart   S teams wisselen
+  B bots eruit       A regels opnieuw sturen
+  C eigen commando (met lielo_wait N tussen twee stappen)   Q stoppen
+Geen statistieken: start daarna de exe en druk I in F6 Log om de serverlogs
+in te lezen.
+
+
+THUISTEST (vóór de LAN, ca. 30 minuten, liefst met een tweede pc)
+-----------------------------------------------------------------
+Niets van dit pakket is op Windows of tegen een echte CS2-server gedraaid.
+Doe deze test dus thuis op de host-pc; noteer wat niet werkt (foto van het
+scherm). Bij elk punt: [Mis?] = wat te doen als het misgaat.
+1. Uitpakken, SmartScreen/virusscanner door. Kaders, kleuren, F1–F7,
+   Tab/Shift+Tab en plakken goed (Windows Terminal én gewoon consolevenster)?
+2. F1, F (firewall: "Ja" bij de beheerdersvraag), daarna H, map de_dust2.
+   Na ca. 1 min "RCON: ok"; in F6 Log "Logsetup verstuurd". In CS2:
+   connect localhost:27015. Loopt "Logstroom: laatste regel ... s geleden"
+   (< 5 s)?  [Mis?] Geen logstroom: geen live stats; gebruik de .bat en lees
+   de logs achteraf in (I). "CS2 niet gevonden": staat CS2 via Steam op deze
+   pc? "Don't have network config": geen internet.
+3. Comp: 2, map, W, en met C "mp_maxrounds 4". Speel met bots tot Game Over.
+   Klopt F2 (stand, halftime, kills)? Staat de wedstrijd in F3 als afgelopen?
+   [Mis?] Bots: B. Warmup telt af: A.
+4. Dubbel tellen (cruciaal): noteer de K/D van een speler. F6, I; daarna Q en
+   opnieuw starten. De K/D moet gelijk blijven.  [Mis?] Verdubbelt er iets
+   of staat er "mogelijke verdubbeling": meld het direct en zet
+   "Logbestanden bij start" uit.
+5. Volgende wedstrijd: wacht na Game Over op de herstart, speel 2 rondes
+   (zo nodig W). Staat er een tweede wedstrijd in F3? Geen mapstemming en
+   geen bots na de wedstrijd?
+6. Mapwissel via F1 (6 Wingman) en daarna via de .bat. Blijft de logstroom
+   vers?  [Mis?] Helpt L? Komt na ca. 2 min "logsetup automatisch opnieuw
+   verstuurd"?
+7. Stemming: F7 soort a (30 s), !2 in de chat. Chat leesbaar (: en ')? Telt
+   de stem, volgt de wissel met regels? Daarna soort b.
+8. Tweede pc: eerst Rol = bediening, dan Server = IP van de host. Werken
+   P/U, S, A? Blijft de logstroom op de host lopen? Tweede pc in CS2:
+   connect <IP van de host>:27015.  [Mis?] Geen verbinding: F op de host
+   gedaan? Zelfde netwerk?
+9. Tool 2 min dicht tijdens het spel: hapert het spel niet? Na opnieuw
+   starten is het gat aangevuld en niets dubbel (vergelijk punt 4).
+10. Deathmatch (4) en Arms Race (3), 1 min: geen stats, en F2/F3 melden dat.
+11. F3: E (CSV in Excel openen) en C (plakken in Kladblok/WhatsApp Web):
+    é en emoji heel?
+12. .bat-terugval: exe dicht, server met de .bat (H). Komt er een .log in
+    game\csgo\logs? Werkt de .bat met de ini van de exe? Werkt V + verbinding
+    vanaf de tweede pc ("Verbinding werkt.")? Leest de exe die logs daarna in
+    (I)? Optioneel: demo aan (F5), staat er een lielolan_*.dem?
+13. Afsluiten: Q in de tool en het servervenster sluiten.
+Lukt iets niet: val op de LAN terug op LieLoLan-CS2.bat (plan B in het
+handboek).
+
+
+NIET GEVERIFIEERD – TEST THUIS
+------------------------------
+Gebouwd en getest op Linux tegen een nagebootste server. Nog niet zeker:
+- weergave in het Windows-consolevenster (kaders, kleuren, F-toetsen,
+  Shift+Tab, plakken);
+- server starten (H) en firewall (F), in de exe én in de .bat;
+- of de CS2-server de live logregels naar de tool stuurt
+  (logaddress_add_http naar 127.0.0.1 met sv_lan 1);
+- logbestanden: één per map, "+log on" als startparameter;
+- dubbel tellen als tijden of tekst van bestand en live-stroom verschillen;
+- of CS2 na Game Over/herstart weer Match_Start logt;
+- chatberichten van de tool (say): weergave, kleuren, tekens als : en ';
+- het blok met rondestatistieken na de laatste ronde; meldingen bij een
+  ontmanteling of ontploffing van de bom;
+- demo's (standaard uit): of tv_enable zonder mapwissel werkt en waar het
+  .dem-bestand komt (waarschijnlijk in game\csgo\);
+- kopiëren naar het klembord (C);
+- Workshop-maps: of spelers ze automatisch downloaden bij het joinen.

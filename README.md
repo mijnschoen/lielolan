@@ -111,6 +111,14 @@ Doet de exe het niet (SmartScreen, virusscanner, rare weergave), gebruik dan de 
 - **Screenshots opnieuw maken**: `python3 cs2-tui/tools/screenshots/capture.py --work <tijdelijke map> --out docs/screenshots`.
 - **Documentatie**: [`cs2-tui/PLAN.md`](cs2-tui/PLAN.md) (architectuur, ontdubbeling, bouwplan), [`cs2-tui/DIRECTOR.md`](cs2-tui/DIRECTOR.md) (werkwijze en voortgang), [`cs2-tui/docs/ONDERZOEK.md`](cs2-tui/docs/ONDERZOEK.md) (logformaten, cvars, stemming), [`cs2-tui/handoff/`](cs2-tui/handoff/) (overdracht per stap), [`OVERDRACHT.md`](OVERDRACHT.md) en [`STATUS.md`](STATUS.md).
 
+## Pakket en releases
+Eén downloadpakket voor de LAN: `dist/LieLoLan-<versie>.zip` met de map `LieLoLan/` (`lielolan-cs2.exe`, `LieLoLan-CS2.bat`, `Handboek.html` = het handboek offline, en `LEESMIJ.txt` = snel starten, de vier regels, handleiding van beide tools en de thuistest).
+
+- **Bouwen**: `release/build-release.sh v2026.12.19` (zonder versie: `v<datum van vandaag>`). Het script draait `cs2-tui/build.sh all` met die versie (vet, tests, exe), bouwt `lielolan/index.html` met `lielolan/build-page.py` (incl. `node --check`), stelt de map samen en controleert .bat (ASCII + CRLF), LEESMIJ (UTF-8 met BOM + CRLF), de versie in de exe en de zip-inhoud. Uitvoer: `dist/LieLoLan-<versie>.zip` en `dist/NOTES-<versie>.md` (niet in git).
+- **Bronnen**: `release/LEESMIJ.txt` en `release/NOTES-template.md` (`@@VERSIE@@` wordt ingevuld).
+- **Publiceren**: `release/build-release.sh v2026.12.19 --publish` bouwt en maakt daarna met `gh release create` een GitHub-release met de zip en de release-notes.
+- Offline werken de downloadknoppen van het handboek niet (geen claude.ai-runtime); de pagina meldt dan "Download niet beschikbaar hier" en de rest werkt gewoon. De tools zitten al in het pakket.
+
 ## Status en beperkingen
 - De TUI is af (stap 0–10) en getest op **Linux** tegen een nagebootste server. **Niets is op Windows of tegen een echte CS2-server gedraaid**, en ook de .bat is nooit op echte Windows/CS2 gedraaid.
 - **Thuistest verplicht** vóór de LAN (ca. 30 minuten, 12 punten): zie "THUISTEST" in [`cs2-tui/LEESMIJ.txt`](cs2-tui/LEESMIJ.txt). Vooral dubbel tellen (punt 4) en de logstroom (punt 2) zijn cruciaal.

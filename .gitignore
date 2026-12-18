@@ -5,3 +5,4 @@ cs2-tui/dist/*
 *.exe
 lielolan-data/
 lielolan/lielolan-cs2.zip.b64
+dist/
