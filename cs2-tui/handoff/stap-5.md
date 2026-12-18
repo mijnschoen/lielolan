@@ -33,3 +33,27 @@ Pakket `internal/server` (pakketcommentaar in `vdf.go`; `doc.go` is weg).
 - Knop I: `addrs, _ := server.LANAddrs(); server.InfoLines(cfg, server.LANIPs(addrs))`. Logsetup-URL bij de start: `server.SuggestLogURL(cfg, addrs)`.
 - Logbestanden opnieuw inlezen (stap 2/6): `Install.LogDir`.
 - Tijdens deze stap werkte een andere agent in `internal/rcon` (tijdelijk faalde de build); `./build.sh all` slaagde daarna met die (niet door mij gecommitte) wijzigingen.
+
+## Controle
+(18-12-2026, controle-agent; alleen gelezen en gedraaid, geen code gewijzigd.)
+
+Gedraaid: `./build.sh all` ok (exe 4,6 MB, alle tests groen); `GOOS=windows go vet ./...` ok; `go test -race ./internal/server/...` ok (10 tests); `go mod tidy -diff` offline (GOPROXY=off) — zie hieronder.
+
+Blokkerend: geen.
+
+Moet:
+- **go.mod niet tidy.** `go mod tidy -diff` zet `golang.org/x/sys v0.47.0` in het eerste require-blok (direct) en haalt de `// indirect`-regel weg. De overdracht zegt dat tidy "alleen het commentaar weghaalt"; het is wel een wijziging. Met `GOFLAGS=-mod=mod` past `GOOS=windows go vet` go.mod ook zelf aan (tijdens de controle teruggezet). Oplossing: `GOPROXY=off mise exec -- go mod tidy` (werkt offline) en go.mod meecommitten.
+
+Mag:
+- **Wachtwoord met `"` of `;`.** `Start` gebruikt `syscall.EscapeArg` (MSVC-regels: `\"`, backslashes voor een `"` verdubbeld). Voor paden met spaties (`Program Files (x86)`, `Counter-Strike Global Offensive`) en een wachtwoord met een spatie is dat goed, en `lpApplicationName` wordt los meegegeven. Maar de commandoregelparser van CS2/Source kent waarschijnlijk geen `\"`-escape. Een `"` in het wachtwoord komt dan verkeerd aan, en een `;` kan na `+rcon_password` als scheidingsteken van commando's werken. Advies: in `StartServer` een wachtwoord met `"`, `;` of regeleinde weigeren (zoals `ValidMap`), of dat bij het invoeren in de UI controleren. De bewering "de .bat zou het splitsen" (wachtwoord met spatie) is niet geverifieerd: `+cvar a b` kan in Source ook als één waarde "a b" aankomen. Formuleer het voorzichtiger.
+- **Get-NetConnectionProfile zonder -ErrorAction.** Onder `$ErrorActionPreference='Stop'` geeft `Get-NetConnectionProfile` zonder netwerkverbinding een fout. De catch geeft dan exitcode 2 (`ErrFirewall`), terwijl de regels al gemaakt zijn. Advies: `Get-NetConnectionProfile -ErrorAction SilentlyContinue | ...`. Ook staat in `MsgFirewallDone` "netwerk op Privé gezet", ook als dat stil mislukte (domeinnetwerk). Dat is een kleinigheid.
+- **psQuote** verdubbelt alleen `'`. PowerShell ziet ook de typografische quotes U+2018–U+201B als enkele aanhalingstekens. In Steam-paden komen die praktisch nooit voor; voor de volledigheid kun je ze ook verdubbelen.
+- In de buitenste PowerShell geeft elke fout van `Start-Process` 1223 (`ErrCancelled`), niet alleen een UAC-weigering. Dat is acceptabel, de melding dekt het ("of geen beheerdersrechten").
+
+In orde bevonden:
+- Startargumenten: volgorde en waarden gelijk aan `$argLine` van [H] (`-dedicated -console -usercon -port P -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map M +rcon_password W +hostname LieLoLan`) plus `+log on +sv_logfile 1 +mp_logdetail 3`. De werkmap is de map van de exe, met `CREATE_NEW_CONSOLE`, zonder overgeërfde handles en zonder wachten (zoals Start-Process). De map wordt gevalideerd, en een leeg wachtwoord wordt geweigerd.
+- Register: HKCU `Software\Valve\Steam` en HKLM `SOFTWARE\WOW6432Node\Valve\Steam` (SteamPath én InstallPath, zoals de .bat), plus HKLM `SOFTWARE\Valve\Steam` (onschadelijk). `/` wordt `\`.
+- vdf-parser: `\\ \" \n \t` (onbekende escapes blijven letterlijk), kale tokens, `//`-commentaar, BOM, CRLF, lege blokken, hoofdletterongevoelige sleutels, oud en nieuw formaat, meerdere bibliotheken. Een ontbrekend of kapot bestand slaat alleen die Steam-map over; de registermappen en `C:\Program Files (x86)\Steam` worden daarna nog geprobeerd. Dubbele paden worden hoofdletterongevoelig verwijderd.
+- Firewall: de scriptsyntaxis klopt (try/catch, `| Out-Null`, `exit 2`), de paden staan tussen enkele quotes met `''`, en `Remove-` vóór `New-NetFirewallRule` voorkomt dubbele regels (dezelfde DisplayName als de .bat). Elevatie gaat via `Start-Process powershell -Verb RunAs -Wait -PassThru -ErrorAction Stop`, met de exitcode via `exit $p.ExitCode`. Het binnenste script gaat als `-EncodedCommand` (base64, zonder spaties, veilig in `-ArgumentList`). Of `$p.ExitCode` met `-Verb RunAs` op Windows PowerShell 5.1 echt gevuld is: test thuis (bij `$null` wordt het `exit 0`, dus geen valse fout).
+- Blokkeren: `RunFirewall` gebruikt `exec.CommandContext`. `AfterStart` is ctx-gestuurd. `Start` wacht niet. `Find` en `LANAddrs` doen alleen snelle lokale I/O zonder ctx, en dat is acceptabel.
+- De overdracht klopt met de code (functies, bestanden, testaantal, fixtures). De enige onjuistheid is de go.mod-opmerking hierboven.
