@@ -103,19 +103,31 @@ func (in *Ingester) HTTPHandler(secret string) http.Handler {
 			in.stMu.Unlock()
 			return
 		}
-		body, err := io.ReadAll(io.LimitReader(r.Body, maxBody))
+		body, err := io.ReadAll(io.LimitReader(r.Body, maxBody+1))
 		if err != nil {
 			in.stMu.Lock()
 			in.setErr(err)
 			in.stMu.Unlock()
 			return
 		}
+		if len(body) > maxBody {
+			// Too long: keep only complete lines, drop the rest.
+			io.Copy(io.Discard, r.Body)
+			body = body[:maxBody]
+			if i := bytes.LastIndexByte(body, '\n'); i >= 0 {
+				body = body[:i+1]
+			} else {
+				body = nil
+			}
+		}
 		in.IngestHTTPBody(body)
 	})
 }
 
 // IngestHTTPBody processes one POST body (the stream state is kept between
-// calls). Exported for tests and for simulated chat lines.
+// calls). Exported for tests and for simulated chat lines. The stream state
+// only changes when the store accepted the lines, so a resend after a store
+// error is stored after all.
 func (in *Ingester) IngestHTTPBody(body []byte) (added int, err error) {
 	in.httpMu.Lock()
 	parsed := splitParse(body, false)
@@ -124,6 +136,7 @@ func (in *Ingester) IngestHTTPBody(body []byte) (added int, err error) {
 	occ := map[seenKey]int{}
 	var raws []store.RawLine
 	var newest time.Time
+	var nexts []logline.Line // lines for which in.seq.Next was called
 	for _, l := range parsed {
 		k := seenKey{l.Time.UnixMilli(), l.Text}
 		i := occ[k]
@@ -136,17 +149,24 @@ func (in *Ingester) IngestHTTPBody(body []byte) (added int, err error) {
 		}
 		raws = append(raws, store.RawLine{Time: l.Time, HasMillis: l.HasMillis, Text: l.Text,
 			N: in.seq.Next(l.Time, l.Text), Source: store.SourceHTTP})
-	}
-	for k, c := range occ {
-		if c > in.seen[k] {
-			in.seen[k] = c
-		}
-	}
-	if newest.After(in.newest) {
-		in.newest = newest
-		in.pruneSeen()
+		nexts = append(nexts, l)
 	}
 	added, err = in.st.Append(raws)
+	if err != nil {
+		for i := len(nexts) - 1; i >= 0; i-- {
+			in.seq.Undo(nexts[i].Time, nexts[i].Text)
+		}
+	} else {
+		for k, c := range occ {
+			if c > in.seen[k] {
+				in.seen[k] = c
+			}
+		}
+		if newest.After(in.newest) {
+			in.newest = newest
+			in.pruneSeen()
+		}
+	}
 	in.httpMu.Unlock()
 
 	in.stMu.Lock()

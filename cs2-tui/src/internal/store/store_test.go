@@ -214,3 +214,93 @@ func TestSequencer(t *testing.T) {
 		t.Fatalf("not pruned: %d", len(q.counts))
 	}
 }
+
+// failFile writes only half of the next write and then fails (once), or fails
+// Sync, to simulate a full disk.
+type failFile struct {
+	file
+	failWrite, failSync bool
+}
+
+func (f *failFile) Write(p []byte) (int, error) {
+	if f.failWrite {
+		f.failWrite = false
+		n, _ := f.file.Write(p[:len(p)/2])
+		return n, fmt.Errorf("schijf vol")
+	}
+	return f.file.Write(p)
+}
+
+func (f *failFile) Sync() error {
+	if f.failSync {
+		f.failSync = false
+		return fmt.Errorf("sync mislukt")
+	}
+	return f.file.Sync()
+}
+
+func TestWriteErrorLeavesNoPartialLine(t *testing.T) {
+	for _, mode := range []string{"write", "sync"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			s := mustOpen(t, dir)
+			if _, err := s.Append([]RawLine{line("2026-12-19 20:00:00.000", "eerst", 0)}); err != nil {
+				t.Fatal(err)
+			}
+			s.f = &failFile{file: s.f, failWrite: mode == "write", failSync: mode == "sync"}
+			batch := []RawLine{line("2026-12-19 20:00:01.000", "a", 0), line("2026-12-19 20:00:01.000", "b", 0)}
+			if _, err := s.Append(batch); err == nil {
+				t.Fatal("expected error")
+			}
+			if s.Len() != 1 {
+				t.Fatal("failed batch must not be in memory", s.Len())
+			}
+			data, _ := os.ReadFile(s.Path())
+			if strings.Count(string(data), "\n") != 1 || !strings.HasSuffix(string(data), "\n") {
+				t.Fatalf("partial line left behind: %q", data)
+			}
+			// retry stores the same lines after all
+			if n, err := s.Append(append(batch, line("2026-12-19 20:00:02.000", "c", 0))); n != 3 || err != nil {
+				t.Fatal(n, err)
+			}
+			s.Close()
+			s2 := mustOpen(t, dir)
+			if sk, tr := s2.Recovered(); s2.Len() != 4 || sk != 0 || tr != 0 {
+				t.Fatal(s2.Len(), sk, tr)
+			}
+		})
+	}
+}
+
+func TestOrderWithinSecondFollowsSource(t *testing.T) {
+	dir := t.TempDir()
+	s := mustOpen(t, dir)
+	ts := "2026-12-19 20:00:05.000"
+	f := func(text string) RawLine {
+		l := line(ts, text, 0)
+		l.Source = SourceFile
+		return l
+	}
+	// HTTP stream starts at B; later the file brings A0,A,B,X,C,D.
+	if _, err := s.Append([]RawLine{line(ts, "B", 0), line(ts, "C", 0)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Append([]RawLine{f("A0"), f("A"), f("B"), f("X"), f("C"), f("D")}); err != nil {
+		t.Fatal(err)
+	}
+	want := "A0 A B X C D"
+	got := func(s *Store) string {
+		var out []string
+		for _, r := range s.All() {
+			out = append(out, r.Text)
+		}
+		return strings.Join(out, " ")
+	}
+	if g := got(s); g != want {
+		t.Fatalf("got %q, want %q", g, want)
+	}
+	s.Close()
+	if g := got(mustOpen(t, dir)); g != want {
+		t.Fatalf("after reopen got %q, want %q", g, want)
+	}
+}

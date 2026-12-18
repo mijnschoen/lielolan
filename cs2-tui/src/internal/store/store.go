@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
@@ -46,8 +47,12 @@ type RawLine struct {
 
 // Record is one stored line.
 type Record struct {
-	Key       string    `json:"k"`
-	Seq       int64     `json:"i"` // arrival order (1-based)
+	Key string `json:"k"`
+	Seq int64  `json:"i"` // arrival order (1-based)
+	// Ord orders lines within one second in source order (see All). It
+	// equals Seq unless the line was inserted before an already stored line
+	// of the same second (e.g. file lines from before the HTTP stream began).
+	Ord       float64   `json:"o"`
 	Time      time.Time `json:"time"`
 	HasMillis bool      `json:"ms,omitempty"`
 	Text      string    `json:"t"`
@@ -73,15 +78,25 @@ func Key(serverID string, t time.Time, text string, n int) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// file is the part of *os.File the store uses (replaceable in tests).
+type file interface {
+	io.ReadWriteSeeker
+	Sync() error
+	Truncate(size int64) error
+	Close() error
+}
+
 // Store is safe for concurrent use.
 type Store struct {
 	mu       sync.Mutex
-	f        *os.File
+	f        file
+	end      int64 // end offset of the last completely stored record
+	dirty    bool  // a failed write could not be cut off yet
 	path     string
 	serverID string
-	keys     map[string]struct{}
-	recs     []Record // arrival order
-	sorted   []Record // cache of recs sorted by (second, Seq); nil = stale
+	keys     map[string]float64 // key -> Ord
+	recs     []Record           // arrival order
+	sorted   []Record           // cache of recs sorted by (second, Seq); nil = stale
 	seq      int64
 	version  uint64
 	changed  chan struct{}
@@ -106,7 +121,7 @@ func OpenServer(dir, serverID string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{f: f, path: path, serverID: serverID, keys: map[string]struct{}{},
+	s := &Store{f: f, path: path, serverID: serverID, keys: map[string]float64{},
 		changed: make(chan struct{}), now: time.Now}
 	if err := s.load(); err != nil {
 		f.Close()
@@ -131,7 +146,7 @@ func (s *Store) load() error {
 		}
 		line := data[off : off+nl]
 		next := off + nl + 1
-		var r Record
+		r := Record{Ord: math.NaN()}
 		if len(bytes.TrimSpace(line)) == 0 {
 			// empty line: harmless
 		} else if json.Unmarshal(line, &r) != nil || r.Key == "" {
@@ -140,7 +155,10 @@ func (s *Store) load() error {
 			}
 			s.skipped++
 		} else if _, dup := s.keys[r.Key]; !dup {
-			s.keys[r.Key] = struct{}{}
+			if math.IsNaN(r.Ord) { // written before Ord existed
+				r.Ord = float64(r.Seq)
+			}
+			s.keys[r.Key] = r.Ord
 			s.recs = append(s.recs, r)
 			if r.Seq > s.seq {
 				s.seq = r.Seq
@@ -158,13 +176,33 @@ func (s *Store) load() error {
 			return err
 		}
 	}
+	s.end = good
 	_, err = s.f.Seek(good, io.SeekStart)
 	return err
 }
 
+// cutBack removes whatever a failed write left after s.end. If that fails
+// too, the next Append tries again before writing.
+func (s *Store) cutBack() error {
+	if err := s.f.Truncate(s.end); err != nil {
+		s.dirty = true
+		return err
+	}
+	if _, err := s.f.Seek(s.end, io.SeekStart); err != nil {
+		s.dirty = true
+		return err
+	}
+	s.dirty = false
+	return nil
+}
+
 // Append stores the lines whose key is new and returns how many were added.
-// The batch is written and fsynced at once; on a write error nothing is added
-// to memory (the file may hold a partial tail, which the next Open cuts off).
+// The batch is written and fsynced at once. On a write error the file is cut
+// back to its state before the batch and nothing is added to memory, so a
+// later Append with the same lines stores them after all.
+//
+// lines must be in source order: a new line that comes before an already
+// stored line of the same second in this batch is ordered before it (Ord).
 func (s *Store) Append(lines []RawLine) (int, error) {
 	if len(lines) == 0 {
 		return 0, nil
@@ -174,26 +212,74 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 	if s.f == nil {
 		return 0, errors.New("store: gesloten")
 	}
+	keys := make([]string, len(lines))
+	secs := make([]int64, len(lines))
+	for i, l := range lines {
+		keys[i] = Key(s.serverID, l.Time, l.Text, l.N)
+		secs[i] = l.Time.Truncate(time.Second).Unix()
+	}
+	// succ[i]: Ord of the next already stored line of the same second after i.
+	succ := make([]float64, len(lines))
+	cur := math.NaN()
+	for i := len(lines) - 1; i >= 0; i-- {
+		if i+1 < len(lines) && secs[i+1] != secs[i] {
+			cur = math.NaN()
+		}
+		succ[i] = cur
+		if o, ok := s.keys[keys[i]]; ok {
+			cur = o
+		}
+	}
 	now := s.now()
 	var buf bytes.Buffer
 	var add []Record
-	batch := map[string]struct{}{}
+	batch := map[string]float64{}
+	var bySec map[int64][]float64 // stored Ords per second, built when needed
 	seq := s.seq
-	for _, l := range lines {
-		k := Key(s.serverID, l.Time, l.Text, l.N)
-		if _, dup := s.keys[k]; dup {
+	prev := math.NaN() // Ord of the previous line of the same second in this batch
+	for i, l := range lines {
+		k := keys[i]
+		if i > 0 && secs[i-1] != secs[i] {
+			prev = math.NaN()
+		}
+		if o, dup := s.keys[k]; dup {
+			prev = o
 			continue
 		}
-		if _, dup := batch[k]; dup {
+		if o, dup := batch[k]; dup {
+			prev = o
 			continue
 		}
-		batch[k] = struct{}{}
 		seq++
+		ord := float64(seq) // after everything stored so far
+		if S := succ[i]; !math.IsNaN(S) {
+			lo := prev
+			if math.IsNaN(lo) {
+				if bySec == nil {
+					bySec = map[int64][]float64{}
+					for _, r := range s.recs {
+						sec := r.Second().Unix()
+						bySec[sec] = append(bySec[sec], r.Ord)
+					}
+				}
+				lo = S - 1
+				for _, o := range bySec[secs[i]] {
+					if o < S && o > lo {
+						lo = o
+					}
+				}
+			}
+			if lo < S {
+				ord = lo + (S-lo)/2
+			}
+		}
+		prev = ord
+		batch[k] = ord
 		src := l.Source
 		if src == "" {
 			src = SourceManual
 		}
-		r := Record{Key: k, Seq: seq, Time: l.Time, HasMillis: l.HasMillis, Text: l.Text,
+		r := Record{Key: k, Seq: seq, Ord: ord, Time: l.Time, HasMillis: l.HasMillis, Text: l.Text,
 			N: l.N, Source: src, Server: s.serverID, Received: now}
 		b, err := json.Marshal(r)
 		if err != nil {
@@ -206,14 +292,22 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 	if len(add) == 0 {
 		return 0, nil
 	}
+	if s.dirty {
+		if err := s.cutBack(); err != nil {
+			return 0, fmt.Errorf("store: halve regel wegknippen: %w", err)
+		}
+	}
 	if _, err := s.f.Write(buf.Bytes()); err != nil {
+		s.cutBack()
 		return 0, err
 	}
 	if err := s.f.Sync(); err != nil {
+		s.cutBack()
 		return 0, err
 	}
+	s.end += int64(buf.Len())
 	for _, r := range add {
-		s.keys[r.Key] = struct{}{}
+		s.keys[r.Key] = r.Ord
 	}
 	s.recs = append(s.recs, add...)
 	s.seq = seq
@@ -224,7 +318,8 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 	return len(add), nil
 }
 
-// All returns a copy of all records sorted by (second, arrival order).
+// All returns a copy of all records sorted by second and, within a second, by
+// source order (Ord, then arrival order Seq).
 func (s *Store) All() []Record {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -234,6 +329,9 @@ func (s *Store) All() []Record {
 			a, b := s.sorted[i].Second(), s.sorted[j].Second()
 			if !a.Equal(b) {
 				return a.Before(b)
+			}
+			if oa, ob := s.sorted[i].Ord, s.sorted[j].Ord; oa != ob {
+				return oa < ob
 			}
 			return s.sorted[i].Seq < s.sorted[j].Seq
 		})
@@ -327,5 +425,15 @@ func (q *Sequencer) prune() {
 		if k.sec < limit {
 			delete(q.counts, k)
 		}
+	}
+}
+
+// Undo reverses one earlier Next(t, text), e.g. when the line was not stored.
+func (q *Sequencer) Undo(t time.Time, text string) {
+	k := seqKey{t.Truncate(time.Second).Format(tsLayout), text}
+	if q.counts[k] > 1 {
+		q.counts[k]--
+	} else {
+		delete(q.counts, k)
 	}
 }

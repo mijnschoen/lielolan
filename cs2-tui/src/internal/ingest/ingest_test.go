@@ -319,3 +319,99 @@ func TestConcurrentPosts(t *testing.T) {
 		t.Fatalf("len %d", st.Len())
 	}
 }
+
+func TestStoreErrorThenResendIsStored(t *testing.T) {
+	dir := t.TempDir()
+	st, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := New(st)
+	ps := posts(t)
+	postAll(t, in, ps[:1])
+	n1 := st.Len()
+	st.Close() // every Append now fails
+	if _, err := in.IngestHTTPBody(ps[1]); err == nil {
+		t.Fatal("expected store error")
+	}
+	if s := in.Status(); s.HTTPErrors != 1 || s.HTTPAdded != int64(n1) {
+		t.Fatalf("%+v", s)
+	}
+	st2, err := store.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st2.Close() })
+	in.st = st2
+	postAll(t, in, ps[1:]) // CS2 resends the failed POST, then continues
+	if st2.Len() != fixtureN {
+		t.Fatalf("after resend %d, want %d", st2.Len(), fixtureN)
+	}
+	if n, _ := in.ImportFile(fixtureLog); n != 0 {
+		t.Fatalf("file adds %d", n)
+	}
+}
+
+func TestOversizedBodyKeepsOnlyCompleteLines(t *testing.T) {
+	in, st := newIngester(t)
+	ln := "12/19/2026 - 21:00:00.100 - World triggered \"Round_End\"\n"
+	body := []byte(strings.Repeat(ln, maxBody/len(ln)+2))
+	want := bytes.Count(body[:maxBody], []byte("\n"))
+	if maxBody%len(ln) == 0 {
+		t.Fatal("test needs a line across the limit")
+	}
+	post(t, in.HTTPHandler("geheim"), "/log/geheim", body)
+	if st.Len() != want {
+		t.Fatalf("stored %d, want %d complete lines", st.Len(), want)
+	}
+	for _, r := range st.All() {
+		if r.Text != `World triggered "Round_End"` {
+			t.Fatalf("truncated line stored: %q", r.Text)
+		}
+	}
+}
+
+func texts(st *store.Store) string {
+	var out []string
+	for _, r := range st.All() {
+		out = append(out, r.Text)
+	}
+	return strings.Join(out, "\n")
+}
+
+// The HTTP stream starts in the middle of a second; the file brings the
+// earlier lines later. All() must still give the file order.
+func TestOrderWhenStreamStartsMidSecond(t *testing.T) {
+	ref, rst := newIngester(t)
+	if _, err := ref.ImportFile(fixtureLog); err != nil {
+		t.Fatal(err)
+	}
+	want := texts(rst)
+	var lines []string
+	for _, p := range posts(t) {
+		for _, l := range strings.Split(string(p), "\n") {
+			if l != "" {
+				lines = append(lines, l+"\n")
+			}
+		}
+	}
+	for _, start := range []int{1, 3, 50, 100, 166, 167, 168, 200} {
+		in, st := newIngester(t)
+		body := strings.Join(lines[start:], "")
+		if _, err := in.IngestHTTPBody([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := in.ImportFile(fixtureLog); err != nil {
+			t.Fatal(err)
+		}
+		if got := texts(st); got != want {
+			g := strings.Split(got, "\n")
+			w := strings.Split(want, "\n")
+			for i := range w {
+				if i >= len(g) || g[i] != w[i] {
+					t.Fatalf("start %d: len %d/%d, at %d got %q want %q", start, len(g), len(w), i, g[min(i, len(g)-1)], w[i])
+				}
+			}
+		}
+	}
+}
