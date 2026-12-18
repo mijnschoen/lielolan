@@ -12,6 +12,9 @@ De hoofdsessie is de **director**. Hij programmeert zelf niet, maar zet per stap
   4. Vraag de gebruiker na mijlpaal A, of eerder als de director veel heeft moeten lezen, om `/context` te controleren. Wordt de director te groot, dan stopt hij na een afgeronde stap. Alle staat staat dan in dit bestand en in de overdrachten, en een nieuwe sessie kan met dezelfde startprompt verder.
 - Krijgt een agent zijn taak niet af binnen zijn budget, dan schrijft hij toch een overdracht met wat af is en wat niet. De director splitst de rest in een nieuwe opdracht.
 
+## Git
+Bouwagents committen lokaal (niet pushen). De director pusht naar `origin` (privé repo `mijnschoen/lielolan`) na elke stap die de controle heeft doorstaan.
+
 ## Opdracht aan een bouwagent (sjabloon)
 ```
 Je bent bouwagent voor stap N van de LieLoLan CS2-TUI (Go). Werk zelfstandig; vraag niets terug.
