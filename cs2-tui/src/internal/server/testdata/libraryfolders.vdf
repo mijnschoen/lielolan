@@ -1,0 +1,37 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"C:\\Program Files (x86)\\Steam"
+		"label"		""
+		"contentid"		"4127432174361257231"
+		"totalsize"		"0"
+		"update_clean_bytes_tally"		"0"
+		"time_last_update_verified"		"0"
+		"apps"
+		{
+			"228980"		"406243035"
+			"1086940"		"130000000000"
+		}
+	}
+	"1"
+	{
+		"path"		"D:\\SteamLibrary"
+		"label"		"Games \"snel\""
+		"contentid"		"1923749283749823749"
+		"totalsize"		"1000202039296"
+		"apps"
+		{
+			"730"		"38561349331"
+			"252950"		"25000000000"
+		}
+	}
+	// commentaar mag ook
+	"2"
+	{
+		"path"		"E:\\Games\\Steam"
+		"apps"
+		{
+		}
+	}
+}
