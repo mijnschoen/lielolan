@@ -2,40 +2,85 @@
 package main
 
 import (
+	"context"
+	"flag"
 	"fmt"
 	"os"
+	"os/signal"
+	"path/filepath"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
+
+	"lielolan/cs2tui/internal/ui"
 )
 
 // version wordt bij het bouwen gezet via -ldflags "-X main.version=...".
 var version = "dev"
 
-type model struct{}
-
-func (model) Init() tea.Cmd { return nil }
-
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if k, ok := msg.(tea.KeyPressMsg); ok && (k.String() == "q" || k.String() == "ctrl+c") {
-		return m, tea.Quit
-	}
-	return m, nil
-}
-
-var title = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#2340d8"))
-
-func (model) View() tea.View {
-	return tea.NewView(title.Render("LieLoLan CS2") + " " + version + "\n\nSkelet (stap 0). Druk op q om te stoppen.\n")
-}
-
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "--version" {
+	os.Exit(run(os.Args[1:]))
+}
+
+func run(args []string) int {
+	fs := flag.NewFlagSet("lielolan-cs2", flag.ContinueOnError)
+	cfgPath := fs.String("config", "", "pad naar lielo-cs2.ini (standaard naast de exe of in de werkmap)")
+	dataDir := fs.String("data", "", "datamap (standaard lielolan-data naast de ini)")
+	headless := fs.Bool("headless", false, "zonder TUI draaien: logontvanger + opslag, scorebord naar de uitvoer")
+	interval := fs.Duration("interval", 10*time.Second, "bij --headless: hoe vaak het scorebord hooguit wordt getoond")
+	printStats := fs.Bool("print-stats", false, "scorebord en weekendtotalen tonen en stoppen (geen server-contact)")
+	importDir := fs.String("import", "", "logbestanden (*.log) uit deze map inlezen bij de start")
+	showVersion := fs.Bool("version", false, "versie tonen")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *showVersion {
 		fmt.Println(version)
-		return
+		return 0
 	}
-	if _, err := tea.NewProgram(model{}).Run(); err != nil {
+	o := ui.Options{ConfigPath: *cfgPath, DataDir: *dataDir}
+	if exe, err := os.Executable(); err == nil {
+		if r, err := filepath.EvalSymlinks(exe); err == nil {
+			exe = r
+		}
+		o.ExeDir = filepath.Dir(exe)
+	}
+	o.WorkDir, _ = os.Getwd()
+	if *printStats {
+		o.NoServerLogs, o.NoLogSetup = true, true
+	}
+	app, err := ui.NewApp(o)
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "Fout:", err)
-		os.Exit(1)
+		return 1
 	}
+	defer app.Close()
+	if *importDir != "" {
+		if _, err := app.ImportDir(*importDir); err != nil {
+			fmt.Fprintln(os.Stderr, "Fout bij inlezen:", err)
+		}
+	}
+
+	switch {
+	case *printStats:
+		m, _ := app.Rebuild(true)
+		fmt.Print(ui.BoardText(m))
+		fmt.Println()
+		fmt.Println(ui.WeekendText(m))
+		return 0
+	case *headless:
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		fmt.Printf("LieLoLan CS2 %s zonder TUI. Instellingen: %s, data: %s. Stoppen met Ctrl+C.\n", version, app.CfgPath, app.DataDir)
+		ui.RunHeadless(ctx, app, os.Stdout, *interval)
+		return 0
+	}
+
+	app.Start()
+	if _, err := tea.NewProgram(ui.NewModel(app)).Run(); err != nil {
+		fmt.Fprintln(os.Stderr, "Fout:", err)
+		return 1
+	}
+	fmt.Println("LieLoLan CS2 gestopt. De CS2-server (als die draait) blijft draaien.")
+	return 0
 }
