@@ -23,7 +23,7 @@ Lees bij start ook `OVERDRACHT.md` (onderzoeksresultaten, ontwerpbeslissingen) e
 - `prompts/` – de oorspronkelijke opdrachten van de gebruiker per sessie.
 
 ## Git en tooling
-- Git-repo in de projectroot, privé op GitHub: `mijnschoen/lielolan` (remote `origin`, branch `main`). Commit per afgeronde stap; push alleen als de gebruiker dat wil of als de werkwijze in `cs2-tui/DIRECTOR.md` dat zegt.
+- Git-repo in de projectroot, **publiek** op GitHub (sinds 18-12-2026): `mijnschoen/lielolan`. Commit-e-mail = GitHub-noreply-adres (lokaal ingesteld); nooit het privé-adres gebruiken. Releases: `release/build-release.sh <versie> --publish`; het handboek linkt naar `releases/latest` (remote `origin`, branch `main`). Commit per afgeronde stap; push alleen als de gebruiker dat wil of als de werkwijze in `cs2-tui/DIRECTOR.md` dat zegt.
 - Go 1.27 via mise (`mise.toml`); gebruik `mise exec -- go ...`. Goedgekeurde modules: Bubble Tea v2, Lip Gloss v2, Bubbles v2 (`charm.land/...`). Andere modules of tools alleen na akkoord van de gebruiker.
 - `.gitattributes` houdt de CRLF van de .bat intact.
 
