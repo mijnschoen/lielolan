@@ -102,7 +102,7 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 | 0 setup | ✅ 18-12 | – (director) | build linux+windows ok | Go 1.27.5 (mise), bubbletea v2.4.1, lipgloss v2.1.1, bubbles v2.2.2; exe 4,6 MB |
 | 1 logline | ✅ 18-12 | 118k bouw + 93k controle + herstel | ok, 0 blokkerend; 1 moet (chat-spoofing) → herstel-agent | 15 tests; gouden totalen nagerekend in Python |
 | 2 store+ingest | ✅ 18-12 | 81k bouw + 76k controle + herstel | ok, 0 blokkerend; 1 moet (schrijffout) + 2 mag → herstel-agent | ontdubbeling extra nagelopen (200 random POST-reeksen, herstart tool) |
-| 3 stats+export | ☐ | | | |
+| 3 stats+export | ✅ 18-12 | 184k bouw + 108k controle + herstel | ok; 2 moet (halftime+ini, cache-race) + 2 mag hersteld | 18+ tests; 101k regels < 0,7 s |
 | 4 rcon+presets+control+config | ✅ 18-12 | 151k bouw + 102k controle + 64k herstel | ok; 2 moet (rcon-id, blokkerend Close) hersteld | 27+ tests; sync-test .bat bewezen; gemerged in main |
 | 5 server | ✅ 18-12 | 103k bouw + 68k controle | ok; moet go.mod tidy (director gedaan) | gemerged in main; Windows-delen test thuis |
 | 6 TUI basis | ☐ | | | |
