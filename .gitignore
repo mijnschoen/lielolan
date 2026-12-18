@@ -1,0 +1,6 @@
+cs2-tui/dist/*
+!cs2-tui/dist/.gitkeep
+.claude/scheduled_tasks.lock
+.claude/settings.local.json
+*.exe
+lielolan-data/

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Bouwt en test de LieLoLan CS2-TUI. Gebruik: ./build.sh [test|windows|linux|all]  (standaard: all)
+# Go komt via mise (zie mise.toml in de projectroot).
+set -euo pipefail
+cd "$(dirname "$0")/src"
+GO="mise exec -- go"
+VERSION="${VERSION:-$(date +%Y%m%d-%H%M)}"
+LDFLAGS="-s -w -X main.version=$VERSION"
+what="${1:-all}"
+if [[ $what == test || $what == all ]]; then
+  $GO vet ./...
+  $GO test ./...
+fi
+if [[ $what == windows || $what == all ]]; then
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 $GO build -trimpath -ldflags "$LDFLAGS" -o ../dist/lielolan-cs2.exe ./cmd/lielolan-cs2
+  ls -l ../dist/lielolan-cs2.exe
+fi
+if [[ $what == linux || $what == all ]]; then
+  CGO_ENABLED=0 $GO build -trimpath -ldflags "$LDFLAGS" -o ../dist/lielolan-cs2-linux ./cmd/lielolan-cs2
+fi

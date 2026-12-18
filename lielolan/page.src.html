@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LieLoLan-handboek</title>
+<meta name="claude:search" content="Handboek en toolkit voor een LAN-party met acht spelers in twee ruimtes. Met een CS2-commandobouwer voor 4v4, Wingman, Retakes, Arms Race, Deathmatch, fun-rondes en Workshop-maps, anti-ghosting, mapadvies met ban/pick, een thuistest, een downloadbare servertool, een teamverdeler per ruimte of op niveau en per spel uitleg, ook met minder spelers. Strak blauw-wit ontwerp met kopieerknoppen, als een spelersgids of LAN-draaiboek.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@600;800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e111b);--ink:light-dark(#10131c,#eef0f6);--mute:light-dark(#545b6b,#a3a9b8);
+--blue:#2340d8;--band:light-dark(#2340d8,#16247a);--bandink:#ffffff;
+--acc:#ff5a36;--panel:light-dark(#f2f4f9,#161a28);--line:light-dark(#d9dde8,#2a3045);
+--code:light-dark(#0f1424,#080a12);--codeink:#e6e9f2;--ok:light-dark(#11804a,#4fd08f);--warn:light-dark(#b23a12,#ff8a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Saira,Inter,sans-serif;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(36px,6vw,64px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:800}
+h3{font-size:21px;font-weight:600;margin-top:1.4em}
+p,li{max-width:72ch}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,60px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+header p{font-size:18px;max-width:62ch}
+header .kicker{font-family:Saira,sans-serif;font-weight:600;font-size:18px;opacity:.85;margin:0 0 6px}
+.must{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:26px}
+.must div{background:rgba(255,255,255,.1);padding:16px 18px;border-radius:10px}
+.must b{display:block;font-family:Saira,sans-serif;font-size:20px;margin-bottom:4px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto;white-space:nowrap}
+nav a{padding:8px 10px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px}
+nav a:hover{background:var(--panel)}
+@media(max-width:900px){nav{position:static}}
+section.band{border-bottom:1px solid var(--line)}
+section.alt{background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:Saira,sans-serif;font-weight:600;font-size:15px;border-bottom:2px solid var(--ink)}
+td b{font-weight:700}
+.yes{color:var(--warn);font-weight:700}.no{color:var(--ok);font-weight:700}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}
+.note{border-left:4px solid var(--acc);padding:10px 16px;background:var(--panel);border-radius:0 8px 8px 0;margin:16px 0}
+section.alt .note{background:var(--bg)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px}
+section.alt code{background:var(--bg)}
+pre{margin:0;overflow-x:auto;background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:8px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;white-space:pre-wrap;word-break:break-all}
+.out{margin-bottom:16px}
+.out .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.out .hd b{font-family:Saira,sans-serif;font-size:17px}
+button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.small{min-height:36px;padding:4px 12px;font-size:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.presets button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tool{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}
+@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr)}}
+.ctl{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend,label.l{font-weight:700;font-size:14px;margin-bottom:6px;display:block}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer;font-size:15px}
+.seg input{width:auto;min-height:0}
+.seg label:has(input:checked){background:var(--blue);color:#fff;border-color:var(--blue)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:6px}
+.checks label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}
+.checks input{width:20px;height:20px;min-height:0}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:48px;margin-bottom:14px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:-2px;width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;font:800 17px/34px Saira,sans-serif;text-align:center}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:12px 0}
+.keys div{display:flex;gap:10px;align-items:baseline}
+kbd{font:600 15px "JetBrains Mono",monospace;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:5px;flex:none}
+.qc{display:flex;flex-wrap:wrap;gap:8px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-top:16px}
+.team{border:2px solid var(--blue);border-radius:12px;padding:14px 16px}
+.team h4{margin:0 0 6px;font:800 20px Saira,sans-serif;display:flex;justify-content:space-between}
+.team ul{margin:0;padding-left:18px}
+.plist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.plist{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.plist div{display:grid;grid-template-columns:minmax(0,1fr) 72px 136px;gap:6px}
+.rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;max-width:640px;margin:0 0 14px}
+.gamehead{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:baseline;margin-bottom:8px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px;padding:0;list-style:none}
+.facts li{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+section:not(.alt) .facts li{background:var(--panel)}
+.check{list-style:none;padding:0}
+.check li{padding-left:30px;position:relative;margin-bottom:8px}
+.check li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border:2px solid var(--blue);border-radius:4px}
+footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+  <p class="kicker">LieLoLan · 8 spelers · 7 spellen</p>
+  <h1>Het LieLoLan-handboek</h1>
+  <p>Regel vóór vertrek vier dingen. Dan gaat het weekend over spelen en niet over instellingen zoeken.</p>
+  <div class="must">
+    <div><b>Internet is er, en is nodig</b>CS2 (ook op LAN), CoH2, AoE2, Meccha Chameleon en Knight Squad 2 online. Alleen Among Us (Lokaal) en een Rocket League-LAN-lobby werken zonder.</div>
+    <div><b>Iedereen thuis updaten</b>Alle spellen bijwerken en één keer online inloggen bij Steam, Epic (Rocket League) en Innersloth (Among Us).</div>
+    <div><b>CS2 via de LieLoLan-tool</b>De host start de server met één bestand; iedereen kan hem daarna vanaf de eigen pc bedienen. Test het thuis één keer.</div>
+    <div><b>Twee spellen kopen of downloaden</b>Meccha Chameleon: iedereen een eigen exemplaar. Knight Squad 2: één koper, de rest installeert de gratis Trials.</div>
+  </div>
+</div></header>
+
+<nav aria-label="Secties"><div class="scroll">
+  <a href="#overzicht">Overzicht</a><a href="#voorbereiding">Voorbereiding</a><a href="#thuistest">Thuistest</a><a href="#cs2-tool">CS2-tool</a><a href="#cs2">CS2-handleiding</a><a href="#maps">Mapadvies</a><a href="#workshop">Workshop</a><a href="#minder">Minder spelers</a><a href="#teams">Teams</a><a href="#coh2">CoH2</a><a href="#aoe2">AoE2</a><a href="#among-us">Among Us</a><a href="#rocket-league">Rocket League</a><a href="#meccha">Meccha Chameleon</a><a href="#knight-squad">Knight Squad 2</a><a href="#tips">LAN-tips</a><a href="#bronnen">Bronnen</a>
+</div></nav>
+
+<section class="band" id="overzicht"><div class="wrap">
+  <h2>Zeven spellen in één oogopslag</h2>
+  <p>Voor alle spellen geldt: iedereen speelt op een eigen Windows-pc met een eigen account. Alleen Knight Squad 2 kun je met één exemplaar met z'n achten spelen.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Spel</th><th>Met 8 spelers</th><th>Internet</th><th>Host</th><th>Exemplaar</th><th>Zo start je</th></tr></thead>
+    <tbody>
+      <tr><td><b><a href="#cs2">Counter-Strike 2</a></b></td><td>4v4, Arms Race, Deathmatch</td><td class="yes">Ja, ook op LAN</td><td>Sterkste pc, eigen server</td><td>Iedereen (gratis)</td><td>Tool → <kbd>H</kbd>; anderen <code>connect ip</code></td></tr>
+      <tr><td><b><a href="#coh2">Company of Heroes 2</a></b></td><td>4v4, of 4 tegen 4 AI</td><td class="yes">Ja, geen LAN</td><td>Maakt niet uit</td><td>Iedereen</td><td>Play → Custom Game → vrienden uitnodigen</td></tr>
+      <tr><td><b><a href="#aoe2">Age of Empires II: DE</a></b></td><td>Tot 8, teams of tegen AI</td><td class="yes">Ja, ook voor LAN-optie</td><td>Maakt niet uit</td><td>Iedereen</td><td>Lobby Browser → Create Lobby, privé</td></tr>
+      <tr><td><b><a href="#among-us">Among Us</a></b></td><td>8 met 2 impostors</td><td class="no">Nee (Lokaal)</td><td>Iedereen</td><td>Iedereen</td><td>Local → Create Game</td></tr>
+      <tr><td><b><a href="#rocket-league">Rocket League</a></b></td><td>4v4, of 2v2-toernooi</td><td class="no">Nee (LAN-lobby)</td><td>Sterkste pc</td><td>Iedereen (gratis via Epic)</td><td>Private Match → Host Local Lobby</td></tr>
+      <tr><td><b><a href="#meccha">Meccha Chameleon</a></b></td><td>8, Infection of Team Battle</td><td class="yes">Ja</td><td>Stabielste pc, bekabeld</td><td>Iedereen (€3,69 t/m 4 jan)</td><td>Create Server → code van 5 tekens delen</td></tr>
+      <tr><td><b><a href="#knight-squad">Knight Squad 2</a></b></td><td>8, teams of iedereen tegen iedereen</td><td class="yes">Ja online</td><td>Eigenaar van het volledige spel</td><td>1 koper + 7× gratis Trials</td><td>Eigenaar host, rest joint via Trials</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="voorbereiding"><div class="wrap">
+  <h2>Thuis regelen, vóór het weekend</h2>
+  <p>Op de locatie is redelijk snel internet, maar acht pc's die tegelijk gigabytes aan updates binnenhalen kosten toch een uur. Doe dit thuis.</p>
+  <div class="grid2">
+    <div>
+      <h3>Iedereen</h3>
+      <ul class="check">
+        <li>Windows, Steam en alle zeven spellen bijwerken; Steam daarna volledig herstarten (Meccha Chameleon krijgt vaak updates en elke speler moet dezelfde versie hebben).</li>
+        <li>Rocket League starten en het Epic-account koppelen of inloggen. Among Us starten en inloggen met een Innersloth-account (nodig voor vrije chat en je eigen naam).</li>
+        <li>CS2: Instellingen → Game → <i>Ontwikkelaarsconsole inschakelen</i> op Ja. Test de console met de <kbd>~</kbd>-toets.</li>
+        <li>Meccha Chameleon kopen (€3,69 tot 4 januari). Knight Squad 2 Trials gratis installeren; één persoon koopt het volledige spel (€3,12 tot 4 januari).</li>
+        <li>CoH2 en AoE2: spreek af welke Workshop- of Mod Center-mods je gebruikt. Iedereen abonneert zich op precies dezelfde mods, of niemand gebruikt mods.</li>
+        <li>Steam → Instellingen → Downloads → <i>Game-overdrachten via lokaal netwerk</i> aan. Dan kopieert Steam een update op de LAN van een vriend in plaats van van internet.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>De CS2-host en wie de server bedient</h3>
+      <ul class="check">
+        <li>Download de <a href="#cs2-tool">LieLoLan-CS2-tool</a> en zet hem in een eigen map, bijvoorbeeld op het bureaublad.</li>
+        <li>Host: start de tool, kies <kbd>F</kbd> (firewall en netwerkprofiel, vraagt om beheerdersrechten) en daarna <kbd>H</kbd>. Join zelf met <code>connect localhost:27015</code>.</li>
+        <li>Doe de <a href="#thuistest">thuistest van 10 minuten</a>. Lukt het niet, gebruik dan <a href="#cs2">plan B</a>.</li>
+      </ul>
+      <h3>Meenemen</h3>
+      <ul class="check">
+        <li>UTP-kabels (liefst 5 m) en een gigabit-switch met minstens 10 poorten</li>
+        <li>Stekkerdozen, verdeeld over minstens twee groepen (zie <a href="#tips">LAN-tips</a>)</li>
+        <li>Headset, muis, muismat; controllers voor Rocket League en Knight Squad 2</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="thuistest"><div class="wrap">
+  <h2>Thuistest: 10 minuten voor de host</h2>
+  <p>De tool is geschreven zonder echte Windows-pc met CS2 erbij. Loop deze stappen dus één keer thuis door, liefst met een tweede pc (een laptop is genoeg). Dezelfde stappen staan in <code>LEESMIJ.txt</code> in de zip.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Stap</th><th>Wat je doet</th><th>Wat je moet zien</th><th>Gaat het mis?</th></tr></thead>
+    <tbody>
+      <tr><td><b>1. Tool starten</b></td><td>Pak de zip uit en dubbelklik <code>LieLoLan-CS2.bat</code>.</td><td>Een zwart venster met het menu "LieLoLan CS2".</td><td>Windows waarschuwt: Meer info → Toch uitvoeren. Venster flitst weg of rode tekst: maak een foto van de melding en gebruik <a href="#cs2">plan B</a>.</td></tr>
+      <tr><td><b>2. Firewall</b></td><td>Kies <kbd>F</kbd> en klik Ja bij de beheerdersvraag.</td><td>"Firewallregel toegevoegd en netwerk op Prive gezet."</td><td>"Geannuleerd": opnieuw <kbd>F</kbd> en nu wel Ja kiezen.</td></tr>
+      <tr><td><b>3. Server starten</b></td><td>Kies <kbd>H</kbd> en map 1 (de_dust2).</td><td>Een tweede zwart venster (de server). Binnen een minuut: "Server draait" plus het IP en het wachtwoord.</td><td>"CS2 niet gevonden": staat CS2 via Steam op deze pc? "Server reageert niet": lees de laatste regels in het servervenster. "Don't have network config": geen internet.</td></tr>
+      <tr><td><b>4. Zelf joinen</b></td><td>Start CS2 via Steam en typ in de console <code>connect localhost:27015</code>.</td><td>Je staat op Dust2 in de warmup. De warmupklok telt <b>niet</b> af en er lopen geen bots.</td><td>Bots: kies <kbd>B</kbd>. Warmup telt af: kies <kbd>A</kbd>. "Older version": CS2 bijwerken en Steam herstarten.</td></tr>
+      <tr><td><b>5. Tweede pc via V</b></td><td>Op de tweede pc: tool starten, <kbd>V</kbd>, IP en wachtwoord van de host invullen.</td><td>"Verbinding werkt."</td><td>"Geen verbinding": <kbd>F</kbd> op de host gedaan? Zelfde netwerk? "Wachtwoord klopt niet": overnemen uit het menu van de host.</td></tr>
+      <tr><td><b>6. Tweede speler joint</b></td><td>Op de tweede pc in CS2: <code>connect &lt;IP van de host&gt;:27015</code>.</td><td>Beide spelers op Dust2. Kies met <kbd>M</kbd> elk een ander team.</td><td>Time-out: firewall van de host (stap 2), of de host zit op een gastnetwerk.</td></tr>
+      <tr><td><b>7. Preset sturen</b></td><td>Op de tweede pc in de tool: <kbd>2</kbd> (4v4 kort) en map 2 (de_inferno).</td><td>Iedereen gaat mee naar Inferno. De tool meldt "Klaar.". Weer warmup die stilstaat, geen bots.</td><td>Bots of aftellende warmup: <kbd>A</kbd>. Komt het na <kbd>A</kbd> terug, noteer wat je ziet.</td></tr>
+      <tr><td><b>8. Einde wedstrijd</b></td><td>Tool <kbd>C</kbd>: <code>mp_maxrounds 2; mp_roundtime_defuse 1; mp_freezetime 2</code>, daarna <kbd>W</kbd>. Wacht twee rondes van een minuut af.</td><td>Na ronde 2 het eindscorebord, géén mapstemming, en na ±25 s begint <b>dezelfde map</b> opnieuw, zonder bots.</td><td>Er komt toch een stemming of een andere map met bots: kies <kbd>A</kbd> en geef het door, dan passen we het aan. Zet daarna met <kbd>2</kbd> de echte regels terug.</td></tr>
+      <tr><td><b>9. Opruimen</b></td><td>Tool <kbd>Q</kbd>; sluit het servervenster.</td><td>De server stopt.</td><td>-</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="band alt" id="cs2-tool"><div class="wrap">
+  <h2>CS2-commandobouwer</h2>
+  <p>Kies een preset of stel zelf in. De regels rechts plak je in de LieLoLan-tool, in de console van de host of via rcon. Elke mapwissel zet de standaardregels van de modus terug, inclusief bots; stuur daarom bij elke nieuwe map beide stappen.</p>
+  <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+  <div class="tool">
+    <form class="ctl" id="f" onsubmit="return false">
+      <fieldset><legend>Waar plak je dit?</legend>
+        <div class="seg">
+          <label><input type="radio" name="tgt" id="tgt-tool" value="tool" checked> LieLoLan-tool <kbd>C</kbd></label>
+          <label><input type="radio" name="tgt" id="tgt-con" value="con"> Console host</label>
+          <label><input type="radio" name="tgt" id="tgt-rcon" value="rcon"> Rcon vanuit menu</label>
+        </div>
+      </fieldset>
+      <div class="row">
+        <div><label class="l" for="mode">Modus</label><select id="mode"></select></div>
+        <div><label class="l" for="map">Map</label><select id="map"></select></div>
+      </div>
+      <p class="hint" id="modehint"></p>
+      <div class="row" style="margin-top:10px">
+        <div><label class="l" for="wspick">Workshop-aanrader</label><select id="wspick"></select></div>
+        <div><label class="l" for="ws">of eigen Workshop-ID</label><input id="ws" inputmode="numeric" placeholder="bijv. 3084291314"></div>
+      </div>
+      <p class="hint" id="wshint"></p>
+      <div id="rt-opts" hidden>
+        <div class="row" style="margin-top:12px">
+          <div><label class="l" for="rtn">Aantal spelers</label><select id="rtn"><option value="4">4 (2 T, 2 CT)</option><option value="5">5 (2 T, 3 CT)</option><option value="6">6 (3 T, 3 CT)</option><option value="7" selected>7 (3 T, 4 CT, standaard)</option><option value="8">8 (4 T, 4 CT, niet getest)</option></select></div>
+        </div>
+      </div>
+      <div id="comp-opts">
+        <div class="row" style="margin-top:12px">
+          <div><label class="l" for="rounds">Rondes</label><select id="rounds"><option value="16">16 (MR8, ±35 min)</option><option value="24" selected>24 (MR12, ±55 min)</option><option value="30">30 (MR15, klassiek)</option></select></div>
+          <div><label class="l" for="freeze">Freeze time</label><select id="freeze"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
+        </div>
+        <div class="checks" style="margin-top:10px">
+          <label><input type="checkbox" id="ot" checked> Overtime</label>
+          <label><input type="checkbox" id="ff" checked> Friendly fire</label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div><label class="l" for="uneven">Oneven teams (bijv. 4v3)</label><select id="uneven"><option value="none">Gelijke teams</option><option value="bot">1 bot vult het kleinere team aan</option><option value="cash">Kleiner team $1000 extra per ronde (test thuis)</option></select></div>
+        </div>
+      </div>
+      <div id="team-opts">
+        <div class="row" style="margin-top:10px">
+          <div><label class="l" for="t1">Team 1 (begint CT)</label><input id="t1" value="Team A"></div>
+          <div><label class="l" for="t2">Team 2 (begint T)</label><input id="t2" value="Team B"></div>
+        </div>
+      </div>
+      <div id="dm-opts" hidden>
+        <div class="row" style="margin-top:12px">
+          <div><label class="l" for="dmtime">Speeltijd</label><select id="dmtime"><option>5</option><option selected>10</option><option>15</option></select></div>
+        </div>
+        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="dmteam"> Team-deathmatch in plaats van ieder voor zich</label></div>
+      </div>
+      <fieldset id="fun-opts" style="margin-top:14px"><legend>Fun-regels (te combineren)</legend>
+        <div class="checks" id="funs"></div>
+      </fieldset>
+      <fieldset id="rcon-opts" hidden><legend>Rcon-verbinding</legend>
+        <div class="row">
+          <div><label class="l" for="ip">IP van de server</label><input id="ip" value="192.168.1.20"></div>
+          <div><label class="l" for="pw">Rcon-wachtwoord</label><input id="pw" value="lielo1234"></div>
+        </div>
+        <p class="hint">Rcon vanuit de CS2-console werkt alleen als je níét met die server verbonden bent. Tijdens het spelen: gebruik de LieLoLan-tool.</p>
+      </fieldset>
+    </form>
+    <div>
+      <div id="outs"></div>
+      <h3 style="margin-top:8px">Tijdens het spel</h3>
+      <p class="hint" id="qchint">Klik om te kopiëren.</p>
+      <div class="qc" id="qc"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="cs2"><div class="wrap">
+  <h2>CS2: zo host je een 4v4 zonder zoeken</h2>
+  <p>De sterkste pc draait een eigen CS2-server naast het spel; dat zit al in de normale CS2-installatie. Iedereen, ook jij vanaf je laptop, kan die server bedienen met hetzelfde toolbestand. De host kan gewoon meespelen.</p>
+  <div class="grid2">
+    <div>
+      <h3>De LieLoLan-tool</h3>
+      <p>Eén bestand, <code>LieLoLan-CS2.bat</code>: een menu in een zwart venster. Er hoeft niets geïnstalleerd te worden; het gebruikt de PowerShell die in Windows zit. Het onthoudt IP, wachtwoord en teamnamen in <code>lielo-cs2.ini</code> in dezelfde map.</p>
+      <div class="presets">
+        <button class="pri" id="dl" type="button">Download tool (.zip)</button>
+        <button id="cpbat" type="button">Kopieer de code</button>
+      </div>
+      <p class="hint" id="dlhint">Na het uitpakken waarschuwt Windows misschien ("Windows heeft uw pc beschermd"). Kies Meer info → Toch uitvoeren. Geen download mogelijk? Kopieer de code, plak hem in Kladblok en sla op als <code>LieLoLan-CS2.bat</code> (Codering: ANSI).</p>
+      <div class="keys">
+        <div><kbd>H</kbd><span>Server starten op deze pc</span></div>
+        <div><kbd>F</kbd><span>Firewall en netwerk op Privé (admin)</span></div>
+        <div><kbd>V</kbd><span>IP, wachtwoord, teamnamen</span></div>
+        <div><kbd>1</kbd><kbd>2</kbd><span>4v4 met 24 of 16 rondes</span></div>
+        <div><kbd>3</kbd><kbd>4</kbd><span>Arms Race, Deathmatch</span></div>
+        <div><kbd>5</kbd><span>Fun-ronde</span></div>
+        <div><kbd>6</kbd><kbd>7</kbd><span>Wingman 2v2, Retakes (4–8)</span></div>
+        <div><kbd>8</kbd><span>Workshop-aanraders</span></div>
+        <div><kbd>O</kbd><span>Oneven teams: bot of extra geld</span></div>
+        <div><kbd>W</kbd><span>Warmup stoppen, wedstrijd start</span></div>
+        <div><kbd>P</kbd><kbd>U</kbd><span>Pauze, verder</span></div>
+        <div><kbd>S</kbd><kbd>R</kbd><span>Teams wisselen, herstart</span></div>
+        <div><kbd>B</kbd><kbd>A</kbd><span>Bots eruit, regels opnieuw</span></div>
+        <div><kbd>C</kbd><span>Regel uit de commandobouwer plakken</span></div>
+      </div>
+    </div>
+    <div>
+      <h3>Een avond CS2 in vijf stappen</h3>
+      <ol class="steps">
+        <li><b>Host:</b> dubbelklik de tool, kies <kbd>F</kbd> (eenmalig), daarna <kbd>H</kbd> en een map. Laat het zwarte servervenster open: sluiten stopt de server. De tool toont het IP-adres en het rcon-wachtwoord.</li>
+        <li><b>Host speelt mee:</b> start CS2 via Steam en typ in de console <code>connect localhost:27015</code>.</li>
+        <li><b>Spelers:</b> typ in de console <code>connect 192.168.x.y:27015</code> (het IP dat de tool toont). Druk op <kbd>M</kbd> en kies je team. Teams zijn vrij: geen automatische verdeling, geen bots.</li>
+        <li><b>Bediener</b> (host of wie dan ook): de warmup blijft staan tot iedereen goed staat. Kies dan <kbd>W</kbd> en het potje begint.</li>
+        <li><b>Volgende map of modus:</b> kies <kbd>1</kbd> tot en met <kbd>5</kbd> in de tool. Die wisselt de map, wacht tot hij geladen is en zet dan de regels. Iedereen blijft verbonden.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Wat de presets instellen</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Preset</th><th>Modus</th><th>Regels</th><th>Duur</th></tr></thead>
+    <tbody>
+      <tr><td><b>4v4 serieus</b></td><td>Competitive</td><td>24 rondes, overtime (6 rondes, $12.500), friendly fire, 15 s freeze time, $800 start, vrije teamkeuze, warmup op pauze</td><td>±55 min</td></tr>
+      <tr><td><b>4v4 kort</b></td><td>Competitive</td><td>Idem, 16 rondes</td><td>±35 min</td></tr>
+      <tr><td><b>Arms Race</b></td><td>Gungame</td><td>Standaard Arms Race zonder bots; maps ar_shoots, ar_baggage, ar_pool_day</td><td>±10 min</td></tr>
+      <tr><td><b>Deathmatch</b></td><td>Deathmatch</td><td>10 minuten ieder voor zich, of team-DM</td><td>5–15 min</td></tr>
+      <tr><td><b>Fun-rondes</b></td><td>Casual als basis</td><td>16 rondes, geen friendly fire, plus messen, deagle-headshots, Zeus, lage zwaartekracht of bunnyhop</td><td>±20 min</td></tr>
+      <tr><td><b>Wingman</b></td><td>Wingman</td><td>2v2 op één bombsite, standaard 16 rondes, warmup op pauze</td><td>±25 min</td></tr>
+      <tr><td><b>Retakes</b></td><td>Retakes</td><td>Bom ligt al geplant; teams verdeeld naar aantal spelers (4–8)</td><td>±15 min</td></tr>
+      <tr><td><b>4v3</b></td><td>Competitive</td><td>4v4-regels plus 1 bot voor het kleinere team, of $1000 extra per ronde</td><td>±35 min</td></tr>
+      <tr><td><b>Altijd</b></td><td>Alle presets</td><td>Geen bots, vrije teams, anti-ghosting (behalve DM en Arms Race), na de laatste ronde dezelfde map opnieuw in plaats van een mapstemming</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="note"><b>Niet voor 8:</b> Wingman (max. 4 spelers) en Retakes (standaard max. 7). Die zijn voor als er mensen ontbreken: zie <a href="#minder">Met minder spelers</a>. Demolition-maps zitten niet meer in CS2.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Anti-ghosting: doden helpen niet mee</h3>
+      <p>Wie dood is, ziet en hoort meer dan de levenden en kan zo zijn team helpen. Alle team-presets (4v4, Wingman, Retakes en de fun-rondes) zetten dit dicht. Alle instellingen zijn gecontroleerd in de actuele CS2-dump.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Instelling</th><th>Wat het doet</th></tr></thead>
+        <tbody>
+          <tr><td><code>sv_deadtalk 0</code>, <code>sv_talk_after_dying_time 0</code></td><td>Doden kunnen niet met levenden praten of chatten, ook niet "nog even" na hun dood.</td></tr>
+          <tr><td><code>sv_alltalk 0</code>, <code>sv_full_alltalk 0</code>, <code>sv_talk_enemy_dead 0</code>, <code>sv_talk_enemy_living 0</code></td><td>Geen spraak of chat tussen de teams, en toeschouwers praten niet met spelers.</td></tr>
+          <tr><td><code>sv_spec_hear 0</code></td><td>Toeschouwers horen alleen andere toeschouwers, dus niet de calls van een team.</td></tr>
+          <tr><td><code>mp_forcecamera 1</code></td><td>Doden kijken alleen mee bij hun eigen team. Belangrijk: op een eigen server staat dit standaard op 0, en dan kun je na je dood bij de tegenstander meekijken.</td></tr>
+          <tr><td>Death cam en freeze cam</td><td>Blijven standaard: 3 seconden beeld van wie jou doodde. Dat verraadt niets wat je niet al wist. Killer-replay staat uit (werkt alleen met GOTV).</td></tr>
+          <tr><td>Toeschouwers en GOTV</td><td>Maximaal 4 toeschouwers. Een toeschouwer ziet beide teams. GOTV staat uit; zet je het aan (<code>tv_enable 1</code> bij het starten), dan loopt het standaard 120 s achter (<code>tv_delay</code>). GOTV is niet getest.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="hint">Tijdens warmup, rust en na de laatste ronde hoort iedereen iedereen weer; dat is de standaard en dat is prima. Een "radar voor iedereen"-instelling bestaat niet in CS2.</p>
+    </div>
+    <div>
+      <h3>Huisregels voor twee ruimtes</h3>
+      <p>De instellingen regelen alleen het spel. Een team dat samen in één ruimte zit, hoort elkaar gewoon. Daarom deze afspraken:</p>
+      <ol class="steps">
+        <li><b>Dood is stil.</b> Wie dood is, zegt niets meer over de ronde tot die voorbij is: geen posities, geen "hij is laag", geen "nee!" bij wat je op je scherm ziet. Spreek vooraf af of één korte call op het moment dat je sneuvelt mag ("twee op B"); daarna is het stil.</li>
+        <li><b>Team = ruimte.</b> Dan kijkt niemand op het scherm van een tegenstander en hoort niemand hun calls. Moet een team toch verdeeld zitten: koptelefoon op, scherm weg van de deur en praat via de in-game voice.</li>
+        <li><b>Toeschouwers kiezen geen kant.</b> Wie even niet meedoet of binnenloopt, ziet beide teams. Ga dan niet in de ruimte van een team over het spel praten.</li>
+        <li><b>Gebeurt het toch:</b> geen ronde opnieuw, wel een sorry. Gebeurt het vaker, dan speelt die speler de volgende ronde met alleen een pistool.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Na de laatste ronde</h3>
+  <p>Normaal laat CS2 na de laatste ronde stemmen over de volgende map en laadt die dan zelf. Bij elke nieuwe map draait de server het standaardbestand van de modus: de regels van de tool zijn dan weg en de bots komen terug. Daarom zetten alle presets: <code>mp_match_end_restart 1</code> (na het eindscorebord begint dezelfde map opnieuw, zonder nieuwe map te laden), <code>mp_match_end_changelevel 0</code> en <code>mp_endmatch_votenextmap 0</code> (geen stemming). Het eindscorebord blijft ±25 seconden staan. Daarna kies je in de tool de volgende modus of map. In een volgende versie kan de tool zelf een stemming starten, ook over een andere modus; tot dan beslist de groep (of de <a href="#maps">ban/pick</a>). Niet getest op een echte server: doe <a href="#thuistest">stap 8 van de thuistest</a>.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Plan B: de host speelt en host tegelijk</h3>
+      <p>Werkt de servertool niet, dan start de host een gewone listen-server vanuit het spel. Kies in de commandobouwer het doel "Console host". Plak de eerste keer stap 1 met <code>map</code> in plaats van <code>changelevel</code>, wacht tot de map geladen is en plak stap 2. Anderen verbinden met <code>connect ip-van-host</code>. Nadeel: de host heeft een klein pingvoordeel en de server stopt zodra de host het spel afsluit.</p>
+      <h3>Workshop-maps</h3>
+      <p>Kies in de commandobouwer een <a href="#workshop">Workshop-aanrader</a> of vul zelf een ID in; in de tool is dat <kbd>8</kbd>. De server laadt de map met <code>host_workshop_map</code>.</p>
+    </div>
+    <div>
+      <h3>Als het niet werkt</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Probleem</th><th>Oplossing</th></tr></thead>
+        <tbody>
+          <tr><td>Spelers kunnen niet verbinden</td><td>Op de host <kbd>F</kbd> draaien; controleer het IP met <kbd>I</kbd>; servervenster nog open?</td></tr>
+          <tr><td>"Don't have network config" of SDR-fout</td><td>Geen internet. CS2 haalt ook voor LAN een certificaat bij Valve op.</td></tr>
+          <tr><td>Er lopen bots rond</td><td><kbd>B</kbd>, of <kbd>A</kbd> om alle regels opnieuw te sturen</td></tr>
+          <tr><td>Warmup blijft lopen</td><td><kbd>W</kbd>; met 8 spelers wacht de warmup anders op 10</td></tr>
+          <tr><td>"Team is vol" of teams worden verschoven</td><td><kbd>A</kbd> (zet automatische teamverdeling uit)</td></tr>
+          <tr><td>Rcon-commando doet niets in de CS2-console</td><td>Rcon vanuit het spel werkt niet terwijl je verbonden bent; gebruik de tool</td></tr>
+          <tr><td>Na een CS2-update kan niemand meer joinen</td><td>Iedereen bijwerken, server sluiten en opnieuw <kbd>H</kbd></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="maps"><div class="wrap">
+  <h2>Mapadvies per spelmodus</h2>
+  <p>De aanraders staan in de commandobouwer en in de tool bovenaan de maplijst. Alle CS2-maps hieronder zitten in het spel (gecontroleerd in de bestandslijst van december 2026). Officiële maps zijn gemaakt voor 5v5; voor 4v4 werken compacte maps met korte, simpele rotaties het best. Die keuze is onze inschatting op basis van de layout: een communitybron specifiek over 4v4 hebben we niet gevonden.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>CS2-modus</th><th>Aanraders</th><th>Waarom</th><th>Liever niet</th></tr></thead>
+    <tbody>
+      <tr><td><b>4v4 competitive</b></td><td>de_dust2, de_inferno, de_mirage, de_cache, de_ancient</td><td>Dust2: de simpelste layout, iedereen kent hem. Inferno: compact met kleine sites. Mirage: drie duidelijke routes, met 4 nog te verdedigen. Cache: klein en snel roteren. Ancient: middelgroot en overzichtelijk.</td><td>Overpass en Train (groot, lange rotaties voor 4 CT's), Cobblestone (grote afstanden), Nuke en Vertigo (verticaal; lastig voor wie weinig speelt).</td></tr>
+      <tr><td><b>4v4 voor de lol</b></td><td>cs_office, cs_italy</td><td>Gijzelaarsmaps: korte gevechten in gangen en steegjes, CT moet de gijzelaars ophalen. Gezellig bij wisselend niveau.</td><td>-</td></tr>
+      <tr><td><b>Fun-rondes</b></td><td>cs_office en de_inferno voor messen en Zeus; de_dust2 en de_mirage voor maanlanding en bunnyhop</td><td>Bij gekke regels wil je een map die iedereen kent. Messen en Zeus werken op korte afstand; lage zwaartekracht en bunnyhop hebben open lucht nodig.</td><td>de_vertigo met lage zwaartekracht (je springt van het gebouw).</td></tr>
+      <tr><td><b>Deathmatch</b></td><td>de_dust2, de_mirage, de_inferno, de_cache</td><td>Bekend en met een open midden, dus met 8 spelers snel actie.</td><td>Grote maps als Overpass en Train: te veel lopen.</td></tr>
+      <tr><td><b>Arms Race</b></td><td>ar_shoots, ar_baggage, ar_pool_day</td><td>Speciaal gemaakt voor Arms Race: klein en snel respawnen. ar_shoots_night is dezelfde map in het donker.</td><td>-</td></tr>
+      <tr><td><b>Wingman (max. 4)</b></td><td>de_inferno, de_nuke, de_vertigo</td><td>De bekende 2v2-versies met één bombsite. de_debris, de_eldorado en de_poseidon zijn nieuwe maps alleen voor Wingman.</td><td>Wingman-maps voor 4v4: krap en chaotisch.</td></tr>
+      <tr><td><b>Retakes</b></td><td>de_inferno, de_mirage, de_dust2, de_cache, de_ancient</td><td>Bekende sites, dus je weet meteen waar de bom ligt. Retakes werkt op alle bomb-maps met retake-spawns (ook Nuke, Anubis, Vertigo, Overpass, Train, Cobblestone).</td><td>Office, Italy, Arms Race- en Wingman-only maps: geen retake-spawns.</td></tr>
+      <tr><td><b>Workshop</b></td><td>Zie <a href="#workshop">Workshop-aanraders</a></td><td>Aim-, AWP- en fun-maps voor tussendoor.</td><td>Maps die plug-ins nodig hebben.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">De Premier-mappool in december 2026: Ancient, Anubis, Cache, Dust II, Inferno, Mirage en Nuke (volgens nieuwssites, niet uit de spelbestanden).</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Ban/pick tussen twee vaste teams</h3>
+      <p>Pool: de vijf 4v4-aanraders plus Nuke en Anubis (samen 7 maps). Gooi een munt; het winnende team is A. Bij de volgende map is A het team dat de vorige map verloor.</p>
+      <ol class="steps">
+        <li><b>Eén map:</b> A, B, A, B, A, B streept om de beurt een map weg. De laatste map wordt gespeeld; B kiest met welke kant het begint.</li>
+        <li><b>Drie maps (best of 3):</b> A streept weg, B streept weg, A kiest map 1, B kiest map 2, A en B strepen er nog één weg, de laatste is map 3. Wie een map niet koos, kiest daar de beginkant.</li>
+        <li><b>Variatie:</b> een gespeelde map gaat uit de pool tot alle maps geweest zijn.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Company of Heroes 2 per formaat</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Formaat</th><th>Tegen AI</th><th>Tegen elkaar</th><th>Liever niet</th></tr></thead>
+        <tbody>
+          <tr><td><b>2v2</b></td><td>Road to Kharkov, Eindhoven Country</td><td>Eindhoven Country (meest gespeeld, goed verdeelde punten en brandstof), Dreux (breed, veel flanken), Belgorod, Elst Outskirts (dicht op elkaar, goed in balans)</td><td>Wolfheze, Minsk Pocket, Crossing in the Woods (te klein), Semoisky Winter</td></tr>
+          <tr><td><b>3v3</b></td><td>Across the Rhine</td><td>Across the Rhine (het minst weggestemd, open), Red Ball Express (drie routes), Rzhev (goede afsnijpunten)</td><td>Steppes, General Mud, La Gleize, Lienne Forest (te groot voor 3v3), Ettelbruck Station en Angermünde (artillerie-oorlog)</td></tr>
+          <tr><td><b>4v4</b></td><td>Red Ball Express, Port of Hamburg</td><td>Port of Hamburg, Red Ball Express, Lienne Forest (gebouwen aan de ene, bos aan de andere kant), Essen Steelworks</td><td>Lorch Assault (voordeel geallieerden), General Mud en Hill 331 (voordeel As), Vielsalm, City 17</td></tr>
+        </tbody>
+      </table></div>
+      <p class="hint">"Tegen elkaar" en "Liever niet" komen uit automatch-statistieken en forumtopics op coh2.org (2017–2022); de huidige automatch-pool is niet geverifieerd. "Tegen AI" is onze inschatting: overzichtelijke maps met veilige brandstof. Wintermaps (sneeuwstormen, ijs) pas later op de avond.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="workshop"><div class="wrap">
+  <h2>Workshop-aanraders voor 8 vrienden</h2>
+  <p>Voor tussendoor naast de vaste 4v4: aim- en AWP-maps om op te warmen, fun- en minigame-maps met eigen maplogica, en klassiekers die in de officiële set ontbreken. Allemaal te kiezen in de <a href="#cs2-tool">commandobouwer</a> (met de juiste modus) en in de tool onder <kbd>8</kbd>. Elk ID is op de Workshop-pagina zelf gecontroleerd (18 december 2026). Geen van deze maps is door ons op een server getest.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Map</th><th>Workshop-ID</th><th>Waarom bij ons</th><th>Modus en cvars</th><th>Zonder plug-ins?</th></tr></thead>
+    <tbody>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3084291314">AIM Map</a></b><br><span class="hint">Aim/duel</span></td><td><code>3084291314</code></td><td>Remake van de klassieke aim_map uit CS 1.6: open arena, T tegen CT, wapens op de grond. Snelle duels, goede opwarmer. 1,46 mln abonnees, 5 sterren.</td><td>Casual 0/0 (of 4v4-preset)</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3199551320">aim_redline</a></b><br><span class="hint">Aim/duel</span></td><td><code>3199551320</code></td><td>Port van de CS:GO-map; een onzichtbaar blok in het midden voorkomt dat iedereen rusht. 348k abonnees, 5 sterren.</td><td>Casual 0/0</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3245740485">aim_multigame</a></b><br><span class="hint">Aim/duel</span></td><td><code>3245740485</code></td><td>Ruim 30 aim-arena's, elke ronde een nieuwe arena en wapenset; max. 5 per team, dus prima voor 4v4. Wapenkeuze via chat (<code>!ak47</code>, <code>!awp</code>) zit in de map zelf.</td><td>Niet vermeld; probeer Casual 0/0</td><td>Ja, volgens de maker (test thuis)</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3367343580">awp_lego_2</a></b><br><span class="hint">AWP</span></td><td><code>3367343580</code></td><td>Bekendste CS2-versie van de LEGO-AWP-map: klein, kleurrijk, veel lachen. 161k abonnees, 5 sterren.</td><td>Casual 0/0; preset geeft iedereen een AWP<br><code>mp_ct_default_primary weapon_awp; mp_t_default_primary weapon_awp</code></td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3070923343">Pool Day (Classic)</a></b><br><span class="hint">Fun</span></td><td><code>3070923343</code></td><td>Zwembad met wapens op de grond en een bombsite, duikplank, opblaasbeesten en ventilatieschachten. 336k abonnees, 5 sterren.</td><td>Casual 0/0</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3263935964">Pool Day (Arms Race)</a></b><br><span class="hint">Fun</span></td><td><code>3263935964</code></td><td>Dezelfde zwembadmap, gemaakt voor Arms Race en deathmatch.</td><td>Arms Race 1/0</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3592238209">Fy Snow</a></b><br><span class="hint">Fun</span></td><td><code>3592238209</code></td><td>Sneeuwmap voor snelle team-tegen-team-rondes, koopmenu volledig open. 10.166 beoordelingen, 5 sterren.</td><td>Casual 0/0</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3097973183">Lego Multigames</a></b><br><span class="hint">Minigames</span></td><td><code>3097973183</code></td><td>Ruim 20 ingebouwde minigames (voetbal, messen, scout met lage zwaartekracht, blinde deagle). Bots uitgeschakeld. Muziek te hard? Typ zelf <code>snd_musicvolume 0</code>.</td><td>Casual 0/0; anders Custom 3/0</td><td>Ja (maplogica; test thuis)</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3615968422">Prophunt Mirage</a></b><br><span class="hint">Minigames</span></td><td><code>3615968422</code></td><td>Prop hunt gebouwd met cs_script ín de map, zonder plug-in; ±30% zoekers. De maker schrijft: op een dedicated server <code>say !config</code> in de serverconsole. Ook: Prophunt Office <code>3644811896</code>.</td><td>Niet vermeld; probeer Casual 0/0</td><td>Waarschijnlijk (test thuis)</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3079692971">Aztec</a></b><br><span class="hint">Klassiek</span></td><td><code>3079692971</code></td><td>De klassieke CS-map met kleine balansaanpassingen; ook gebruikt in een bekende CS2-serverset. Lange, overzichtelijke routes.</td><td>Competitive 0/1</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3694043544">Assault</a></b><br><span class="hint">Klassiek</span></td><td><code>3694043544</code></td><td>Gijzelaarsmap uit CS 1.6 in nieuw jasje: één gebouw, veel korte gevechten. Ideaal voor 4v4 voor de lol.</td><td>Competitive 0/1 (gijzelaars)</td><td>Ja</td></tr>
+      <tr><td><b><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3070293560">de_cbble (CS:GO-versie)</a></b><br><span class="hint">Klassiek</span></td><td><code>3070293560</code></td><td>De oude Cobblestone voor wie de nieuwe sneeuwversie niet kent; kan kleine beeld- en geluidsfoutjes hebben.</td><td>Competitive 0/1</td><td>Ja</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div>
+      <h3>Thuis al downloaden</h3>
+      <ol>
+        <li>Open de Workshop-pagina (klik de mapnaam) en kies <i>Abonneren</i>. Doe dat voor alle maps die jullie willen spelen.</li>
+        <li>Start CS2 één keer, dan downloadt Steam ze. Sommige maps zijn 300 MB tot bijna 2 GB.</li>
+        <li>Ook de host abonneert zich. Probeer thuis één map via tool <kbd>8</kbd>.</li>
+      </ol>
+      <p class="hint">Volgens DatHost krijgen spelers een Workshop-map automatisch als ze joinen (Steam vraagt dan om de download), maar de download komt van Steam en de wachttijd van de client is 120 seconden. Valve documenteert dit niet. Volgens een veelgebruikte servermod heeft een server voor Workshop-downloads soms een Steam Web API-sleutel nodig. Lukt het laden van een map niet, gebruik dan de officiële maps. Niet getest.</p>
+    </div>
+    <div>
+      <h3>Werkt niet zonder plug-ins</h3>
+      <p>Wij gebruiken geen server-plug-ins. Deze soorten maps vallen daarom af:</p>
+      <ul>
+        <li><b>1v1-multi-arena's</b>, zoals Redline (1v1 Multi Arena) <code>3139172262</code>: verdelen spelers over arena's via een plug-in. Niet verwarren met aim_redline hierboven.</li>
+        <li><b>Surf, bhop en KZ</b>: rijden lukt, maar zonder timer- en bewegingsplug-ins is het geen surf.</li>
+        <li><b>Oude prop hunt en hide-and-seek</b>: draaien op plug-ins. De Prophunt-maps hierboven gebruiken cs_script in de map zelf.</li>
+        <li><b>Deathrun, jailbreak, zombie escape, battle royale</b>: eigen spelregels via plug-ins, en vaak bedoeld voor 20 of meer spelers.</li>
+      </ul>
+      <p class="hint">Twijfelgeval: Paintball – Forest Field <code>3570561209</code> (gescript paintballgeweer, populair), maar de beschrijving zegt niets over dedicated servers.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="minder"><div class="wrap">
+  <h2>Met minder spelers</h2>
+  <p>Iemand eet, belt of ligt even op de bank. Per aantal spelers het beste spel, en per spel hoe je oneven teams eerlijk maakt.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Spelers</th><th>Beste keuze</th><th>Ook goed</th></tr></thead>
+    <tbody>
+      <tr><td><b>7</b></td><td>CS2 4v3 met 1 bot, of Retakes (3 T tegen 4 CT is de standaard)</td><td>Among Us (2 impostors), Meccha Chameleon Infection, Knight Squad 2 met 1 bot, CoH2/AoE2 met 1 AI</td></tr>
+      <tr><td><b>6</b></td><td>CS2 3v3 (gewoon de 4v4-preset) of Retakes 3 tegen 3</td><td>Rocket League 3v3, Meccha Chameleon Infection, Among Us (1 impostor)</td></tr>
+      <tr><td><b>5</b></td><td>CS2 Retakes (2 T tegen 3 CT)</td><td>Rocket League 2v2 met een wissel, Meccha Chameleon Double, Among Us (1 impostor)</td></tr>
+      <tr><td><b>4</b></td><td>CS2 Wingman 2v2</td><td>Rocket League 2v2, Meccha Chameleon Normal of Double, CoH2 2v2</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid3">
+    <div>
+      <h3>Counter-Strike 2</h3>
+      <p><b>4v3:</b> kies in de commandobouwer bij <i>Oneven teams</i> (in de tool <kbd>O</kbd>):</p>
+      <ul>
+        <li><b>1 bot</b> vult het kleinere team aan (<code>bot_quota_mode fill</code>, <code>bot_quota 8</code>, niveau normaal). Komt de achtste speler terug, dan hoort de bot vanzelf te verdwijnen (test thuis; anders <kbd>B</kbd>).</li>
+        <li><b>Extra geld:</b> het kleinere team krijgt $1000 per ronde via <code>cash_team_bonus_shorthanded</code>. Die instelling bestaat in de dump, maar zonder uitleg: test thuis of het werkt.</li>
+      </ul>
+      <p>Speel je met 7 een 4v4-preset zonder hulp, wissel dan per helft wie in het grote team zit. <b>Retakes</b> gaat tot 7 spelers en verdeelt zelf; de bouwer zet het aantal T en CT naar het aantal spelers (met 8 niet getest). <b>Wingman</b> is voor precies 4. Deathmatch en Arms Race werken met elk aantal.</p>
+      <p class="hint">Even weg? Ga naar toeschouwer (<kbd>M</kbd>) in plaats van stil te blijven staan, dan ben je geen gratis kill. Denk aan de <a href="#cs2">huisregels</a>: toeschouwers praten niet met een team.</p>
+    </div>
+    <div>
+      <h3>Among Us</h3>
+      <p>4 tot 6 spelers: 1 impostor, kill cooldown 30 s. Bij 7: 2 impostors met kill cooldown 30 s, of 1 impostor met Confirm ejects uit. Met 4 is Hide n Seek leuker dan de gewone modus.</p>
+      <h3>Rocket League</h3>
+      <p>6: 3v3. 7: 4v3 met de sterkste speler bij de drie, of 3v3 met een wissel na elk doelpunt. 5: 2v2 en de winnaar blijft staan. In een private match kun je lege plekken met bots vullen (botniveau in de matchinstellingen).</p>
+    </div>
+    <div>
+      <h3>CoH2 en AoE2</h3>
+      <p>Vul lege plekken met AI. In CoH2 bijvoorbeeld 4 tegen 3 + 1 AI (Hard), of iedereen samen tegen AI. In AoE2 krijgt het kleinere team een AI-bondgenoot, of iedereen in dat team 115–125% handicap.</p>
+      <h3>Knight Squad 2</h3>
+      <p>Bots vullen lege plekken; laat ze aan bij 4v3 en kies met z'n allen iedereen-tegen-iedereen bij 5 of 6.</p>
+      <h3>Meccha Chameleon</h3>
+      <p>Werkt vanaf 2 spelers. Normal voor 2–4, Double voor 4–8, Infection vanaf 6.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="teams"><div class="wrap">
+  <h2>Eerlijke teams in tien seconden</h2>
+  <p>Geef iedereen een niveau van 1 tot 5 voor het spel dat je gaat spelen. De verdeler zoekt de eerlijkste verdeling en kiest bij gelijke uitkomsten willekeurig, zodat je niet steeds dezelfde teams krijgt. Kiezen jullie liever zelf? Laat dan de twee besten om de beurt kiezen in de volgorde A-B-B-A-A-B-B-A.</p>
+  <div class="rooms">
+    <div><label class="l" for="room1">Naam ruimte 1</label><input id="room1" value="Woonkamer"></div>
+    <div><label class="l" for="room2">Naam ruimte 2</label><input id="room2" value="Zolder"></div>
+  </div>
+  <p class="hint" style="margin-bottom:6px">Per speler: naam, niveau (1 = beginner, 5 = de beste) en ruimte.</p>
+  <div class="plist" id="plist"></div>
+  <div class="presets" style="margin-top:14px">
+    <button class="pri" type="button" id="mkroom">Team = ruimte</button>
+    <button type="button" id="mk2">2 teams van 4</button>
+    <button type="button" id="mk4">4 duo's</button>
+    <button type="button" id="mkagain">Opnieuw schudden</button>
+  </div>
+  <div class="teams" id="teamout"></div>
+  <p class="hint">Namen, niveaus en ruimtes blijven bewaard in deze browser. Voorbeeldnamen en -ruimtes: vervang ze door die van jullie. <b>Team = ruimte</b> maakt van elke ruimte een vast CS2-team, zet de ruimtenamen als teamnamen in de commandobouwer en geeft een tip als de niveaus te ver uiteenlopen.</p>
+</div></section>
+
+<section class="band alt" id="coh2"><div class="wrap">
+  <div class="gamehead"><h2>Company of Heroes 2</h2></div>
+  <ul class="facts"><li>Max. 4v4</li><li>Alleen online, geen LAN</li><li>Iedereen een eigen exemplaar</li><li>Spel van ±45–90 min</li></ul>
+  <p>CoH2 werkt alleen via de servers van Relic; zonder internet is er geen multiplayer. Het spel verbindt bij het opstarten met de lobbyserver en blijft verbonden. Begin het weekend met 4 spelers tegen 4 AI: dat is sociaal, iedereen speelt samen en een beginner verpest niets.</p>
+  <div class="grid3">
+    <div>
+      <h3>Lobby opzetten</h3>
+      <ol>
+        <li>Play → Custom Game (of Skirmish tegen AI), kies de map.</li>
+        <li>Win condition: Victory Points, 500 punten; resources Standard (High voor een snellere start).</li>
+        <li>Nodig vrienden uit via Steam en vul de lege plekken met AI.</li>
+      </ol>
+      <p class="hint">Exacte optienamen zijn niet geverifieerd; controleer ze in het spel.</p>
+    </div>
+    <div>
+      <h3>AI-niveau</h3>
+      <p><b>Hard</b> is de eerlijke uitdaging: de AI krijgt een resourcebonus en negeert de fog of war. <b>Expert</b> krijgt een nog grotere bonus en ziet ook gecamoufleerde eenheden. Je kunt het niveau per AI-plek kiezen, bijvoorbeeld 2× Hard en 2× Expert.</p>
+      <p>Welke maps bij welk formaat passen: zie <a href="#maps">Mapadvies</a>.</p>
+    </div>
+    <div>
+      <h3>Facties en DLC</h3>
+      <p>Het basisspel heeft Sovjets en Ostheer. OKW en USF komen met Western Front Armies, de Britten met British Forces. Je kiest alleen facties die je bezit, maar je speelt met en tegen alle facties.</p>
+      <p><b>Desync?</b> Iedereen dezelfde versie en dezelfde Workshop-abonnementen, en Steam → Eigenschappen → Bestanden verifiëren.</p>
+    </div>
+  </div>
+  <div class="note">Speel je 4v4 tegen elkaar: zet de sterkste en de zwakste speler samen in een team. Je replay staat in <code>Documenten\My Games\Company of Heroes 2\playback</code> als <code>temp.rec</code>; hernoem hem als je hem wilt bewaren, anders wordt hij overschreven.</div>
+</div></section>
+
+<section class="band" id="aoe2"><div class="wrap">
+  <div class="gamehead"><h2>Age of Empires II: Definitive Edition</h2></div>
+  <ul class="facts"><li>Tot 8 spelers</li><li>Online lobby, ook voor de LAN-optie</li><li>Handicap per speler</li><li>Spel van ±40–90 min</li></ul>
+  <p>Maak een gewone online lobby met wachtwoord. AoE2 verbruikt weinig bandbreedte, dus dat gaat ook op een trage verbinding goed. De optie "Use Local LAN Server" bestaat, maar vereist ook een online login en heeft een bekende fout waardoor lobby's onzichtbaar blijven.</p>
+  <div class="grid3">
+    <div>
+      <h3>Lobby voor 8</h3>
+      <ul>
+        <li>Multiplayer → Lobby Browser → Create Lobby; zichtbaarheid privé, met wachtwoord.</li>
+        <li>Random Map; Arabia (open), Arena (ommuurd, rustig) of Black Forest (gesloten, ideaal voor beginners). Sla Islands over bij verschil in niveau.</li>
+        <li>Mapgrootte Large of Giant, populatie 200, Team Together aan, Lock Teams aan, Cheats uit, Recorded Game aan.</li>
+        <li>Weinig tijd? Empire Wars begint met een draaiende economie en scheelt 15 minuten.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Eerlijk spelen</h3>
+      <p>De handicap per speler gaat tot 200% en geeft alleen bonussen (sneller verzamelen, meer HP, sneller bouwen). Geef zwakkere spelers 110–130%; sterke spelers kun je niet afzwakken.</p>
+      <p>Er is een bekende fout: de handicap werkt niet als twee teamgenoten dezelfde kleur hebben. Geef iedereen een eigen kleur.</p>
+      <p>Tegen AI: 4 mensen tegen 4× Hard of Hardest; Extreme als jullie goed zijn.</p>
+    </div>
+    <div>
+      <h3>Valkuilen</h3>
+      <p><b>DLC:</b> je kunt tegen DLC-volken spelen zonder ze te bezitten, maar niet als DLC-volk.</p>
+      <p><b>Disconnect:</b> Multiplayer → Restore Game werkt met de autosave; sla bij lange potjes zelf ook af en toe op.</p>
+      <p><b>LAN-lobby onzichtbaar:</b> voer op de host in PowerShell als beheerder uit:</p>
+      <pre>Disable-NetAdapterBinding -Name "vEthernet (Default Switch)" -ComponentID ms_tcpip</pre>
+    </div>
+  </div>
+  <div class="note">AoE2 heeft geen geverifieerde "treaty"-instelling (geen aanvallen tot minuut X). Spreek het als huisregel af, bijvoorbeeld "niet aanvallen vóór minuut 20", of kies Arena of Black Forest.</div>
+</div></section>
+
+<section class="band alt" id="among-us"><div class="wrap">
+  <div class="gamehead"><h2>Among Us</h2></div>
+  <ul class="facts"><li>4–15 spelers</li><li>Lokaal zonder internet</li><li>Ronde van ±10 min</li></ul>
+  <p>Among Us is het enige spel dat volledig zonder internet werkt: kies Local → Create Game; de anderen zien de lobby onder Available Games. Zie je de lobby niet, zet het netwerk dan op Privé en laat Among Us toe in de firewall.</p>
+  <div class="grid2">
+    <div>
+      <h3>Instellingen voor 8</h3>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Instelling</th><th>Waarde</th></tr></thead>
+        <tbody>
+          <tr><td>Impostors</td><td>2</td></tr>
+          <tr><td>Kill cooldown</td><td>25 s (22,5–30)</td></tr>
+          <tr><td>Discussie / stemmen</td><td>30–45 s / 60–90 s</td></tr>
+          <tr><td>Emergency meetings</td><td>1 per speler, cooldown 15 s</td></tr>
+          <tr><td>Taken</td><td>1 common, 2 long, 3 short</td></tr>
+          <tr><td>Confirm ejects / visual tasks</td><td>Aan voor de eerste rondes</td></tr>
+          <tr><td>Impostor vision / kill distance</td><td>1,5× / Normal</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h3>Opbouw van de avond</h3>
+      <p>Begin op The Skeld zonder rollen. Voeg daarna rollen toe met een kans van 50%, bijvoorbeeld Engineer, Scientist en Shapeshifter. Nieuwer zijn Detective en Viper (2025), en Judge en Influencer (2026). Polus en MIRA HQ zijn goede vervolgmaps. Airship en The Fungle zijn groot voor 8 spelers.</p>
+      <p>Hide n Seek is een korte tussendoor-modus: één impostor jaagt, de rest verstopt zich en mag beperkt venten.</p>
+      <h3>Huisregels in één kamer</h3>
+      <p>Tijdens een ronde zwijgt iedereen; je praat alleen in meetings. Wie dood is, zegt niets en reageert niet, ook niet met een zucht. Zet muziek aan, zodat je elkaars toetsenbord niet hoort.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="rocket-league"><div class="wrap">
+  <div class="gamehead"><h2>Rocket League</h2></div>
+  <ul class="facts"><li>Max. 4v4</li><li>LAN-lobby zonder internet</li><li>Gratis via Epic</li><li>Wedstrijd van 5 min</li></ul>
+  <p>Rocket League heeft een echte LAN-modus: Play → Private Match → Host Local Lobby; de anderen kiezen Join Local Lobby. Alle modi, arena's en mutators werken. Start het spel dan zonder Easy Anti-Cheat; die keuze krijg je bij het opstarten. Online private matches werken alleen mét EAC; kies dan zelf de regio Europe, niet Recommended.</p>
+  <div class="grid3">
+    <div>
+      <h3>2v2-toernooi voor 8</h3>
+      <p>Maak 4 duo's met de <a href="#teams">teamverdeler</a>. Iedereen speelt één keer tegen iedereen (6 wedstrijden van 5 minuten, twee tegelijk), daarna een finale tussen de nummers 1 en 2. Het duurt ongeveer 45 minuten.</p>
+    </div>
+    <div>
+      <h3>Fun tussendoor</h3>
+      <p>4v4 met een mutator: Rumble, Heatseeker, Snow Day, Hoops, Beach Ball of Spike Rush. Of zet zelf mutators: lage zwaartekracht, onbeperkte boost, een grote bal. Sinds 2025 kun je ook dubbele of onbeperkte sprongen instellen.</p>
+    </div>
+    <div>
+      <h3>Accounts en valkuilen</h3>
+      <p>Wie het spel op Steam heeft, houdt het, maar moet een Epic-account koppelen. Nieuwe spelers halen het gratis via Epic. BakkesMod en andere mods werken niet met EAC. Of een LAN-lobby werkt tussen de Steam- en de Epic-versie is niet officieel bevestigd: test het thuis.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="meccha"><div class="wrap">
+  <div class="gamehead"><h2>Meccha Chameleon</h2></div>
+  <ul class="facts"><li>2–10 aanbevolen</li><li>Online (Epic Online Services)</li><li>Iedereen een eigen exemplaar</li><li>Toetsenbord en muis</li></ul>
+  <p>Een verstoppertje-spel uit 2026, gemaakt door twee ontwikkelaars. Hiders zijn witte figuurtjes die zichzelf beschilderen tot ze opgaan in de omgeving; Hunters moeten ze allemaal vinden voordat de tijd op is. De server draait op de pc van de host: stopt de host, dan stopt het spel. Het is een spel om te lachen; de host hoeft weinig in te stellen.</p>
+  <div class="grid3">
+    <div>
+      <h3>Hosten</h3>
+      <ol>
+        <li>Create Server: naam, wachtwoord, max. spelers en de regio (verplicht; kies Europa).</li>
+        <li>Deel de joincode van 5 tekens. De anderen kiezen Find Server en voeren de code in, of joinen via een Steam-uitnodiging (Shift+Tab).</li>
+        <li>Loop in de lobby naar de instellingen-sokkel en kies modus en maps.</li>
+      </ol>
+      <p class="hint">Menunamen komen uit een externe gids en kunnen afwijken.</p>
+    </div>
+    <div>
+      <h3>Modi voor 8</h3>
+      <p><b>Infection</b> (6–10 spelers): wie gevonden wordt, gaat mee zoeken. De beste modus voor 8. <b>Team Battle</b>: twee teams van 4. <b>Double</b> werkt met 4–8. <b>Normal</b> is bedoeld voor 2–4.</p>
+      <p>Begin met 1–2 hunters, zet de munitielimiet aan (een misser kost een kogel, een raak schot levert er één op) en gebruik de willekeurige mappool.</p>
+    </div>
+    <div>
+      <h3>Tips</h3>
+      <p>Verstop je op een vlak met een patroon, niet op een egale muur. Schilder je schaduwkant donkerder dan de lichte kant. Verspil de verstoptijd niet aan de perfecte plek. Als hunter kam je de kamer vak voor vak uit en let je op afwijkende schaduwen.</p>
+      <p>Zit iedereen in één kamer, zet proximity-voicechat dan uit. Verdeeld over twee ruimtes kan hij juist leuk zijn.</p>
+    </div>
+  </div>
+  <div class="note">Het spel krijgt vaak updates en iedereen moet exact dezelfde versie hebben. Herstart Steam vlak voor het spelen. Sinds 16 december zitten er mods via mod.io in; die zijn nog vers, dus speel eerst zonder.</div>
+</div></section>
+
+<section class="band" id="knight-squad"><div class="wrap">
+  <div class="gamehead"><h2>Knight Squad 2</h2></div>
+  <ul class="facts"><li>Tot 8 spelers</li><li>Online, of 8 controllers aan één pc</li><li>1 koper + 7× gratis Trials</li><li>Rondes van 1–3 min</li></ul>
+  <p>Een chaotische vechtpartij met cartoonridders, van bovenaf gezien: 13 modi en 97 arena's. Eén persoon koopt het volledige spel en host. De anderen installeren gratis <a href="https://store.steampowered.com/app/1529560">Knight Squad 2 Trials</a> en krijgen in de lobby van de host alle inhoud. De studio Chainsawesome Games is in 2023 gestopt; de online lobby's kunnen dus ooit verdwijnen. Test het thuis.</p>
+  <div class="grid3">
+    <div>
+      <h3>Hosten</h3>
+      <p>De eigenaar maakt een lobby met wachtwoord en nodigt uit via Steam. Spelers met de Trials kunnen de lobby ook vinden via de spelcode in de lobbylijst. Zet bots uit als jullie met z'n achten zijn. Het exacte menupad is niet geverifieerd.</p>
+      <p><b>Plan B:</b> één pc aan een groot scherm met 8 controllers. Zet in de opties <i>Allow 8 local players</i> aan. Toetsenbord en muis tellen als een losse speler. Lokaal en online kun je ook mengen.</p>
+    </div>
+    <div>
+      <h3>Modi</h3>
+      <p>Leer het spel met iedereen tegen iedereen: Gladiator of Battle Royale. Speel daarna 4v4: Payload, Capture the Grail, Crystal Rush, Soccer of Painter. Sluit af met een Tourney (wie het eerst 3 matches wint).</p>
+    </div>
+    <div>
+      <h3>Variaties</h3>
+      <p>De host kan gladde vloeren, ontploffende lijken, startwapens en de spawnsnelheid van power-ups instellen. Crazy Tourney kiest willekeurige variaties. Ideaal als afsluiter na middernacht.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt" id="tips"><div class="wrap">
+  <h2>LAN-tips voor oude vrienden</h2>
+  <div class="grid3">
+    <div>
+      <h3>Een programma met ritme</h3>
+      <p>Speel strategie (CoH2, AoE2) als iedereen fris is: zaterdagmiddag. CS2 is het anker van de avond. Na het eten en na middernacht werken korte, luide spellen het best: Among Us, Meccha Chameleon, Knight Squad 2, Rocket League-mutators. Plan een pauze per twee uur en eet samen, niet achter het scherm.</p>
+    </div>
+    <div>
+      <h3>Een weekendklassement</h3>
+      <p>Geef per spel punten (1e = 3, 2e = 2, 3e = 1; bij teamspellen krijgt elk teamlid de punten) en houd ze bij op een whiteboard. Bij de laatste ronde staat er iets op het spel: een wisselbeker, of de verliezer haalt het ontbijt.</p>
+    </div>
+    <div>
+      <h3>Eerlijk en gezellig</h3>
+      <p>Bij andere spellen dan CS2: wissel de teams na elk potje. De verliezers kiezen de volgende map. De host beslist over de instellingen; geklaag bewaar je tot na het potje. Een nieuweling speelt naast de beste speler, niet ertegenover.</p>
+    </div>
+    <div>
+      <h3>Stroom</h3>
+      <p>Een gamepc met scherm trekt 300–600 W. Acht stuks komen samen op 3–4 kW, terwijl één groep van 16 A ongeveer 3,6 kW levert. Verdeel de stekkerdozen dus over minstens twee groepen in de meterkast, en zet waterkoker en koffiezetapparaat op een andere groep.</p>
+    </div>
+    <div>
+      <h3>Netwerk</h3>
+      <p>Alles via kabel, wifi uit op elke pc. Per ruimte een gigabit-switch, de twee switches met één lange kabel aan elkaar en één ervan aan de router. Dan zitten alle pc's in hetzelfde netwerk; dat is nodig voor CS2 en de LAN-lobby's van Among Us en Rocket League. Plak een labeltje met je naam op je kabels en adapters. Pauzeer updates en cloudsynchronisatie tijdens het spelen.</p>
+    </div>
+    <div>
+      <h3>Twee ruimtes</h3>
+      <p>Bij CS2 is team = ruimte het eenvoudigst: je praat gewoon met je team, niemand kijkt op het scherm van een tegenstander en <a href="#cs2">anti-ghosting</a> blijft een kwestie van "dood is stil". Gebruik <a href="#teams">Team = ruimte</a> in de teamverdeler en speel de mapkeuze met de <a href="#maps">ban/pick</a>. Loopt het niveau te ver uiteen, wissel dan halverwege de avond één of twee spelers van ruimte. Among Us in twee ruimtes: praat in meetings via een gezamenlijke Discord-call of de tekstchat, of speel het samen in de grootste ruimte.</p>
+    </div>
+    <div>
+      <h3>Herinneringen</h3>
+      <p>Steam kan spelletjes op de achtergrond opnemen (Instellingen → Game-opnames); een mooie clip is zo bewaard. Maak bij aankomst een groepsfoto, niet pas op zondag als iedereen er gesloopt uitziet.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="bronnen"><div class="wrap">
+  <h2>Bronnen</h2>
+  <p class="hint">Stand van 18 december 2026. Niet alles is officieel gedocumenteerd; waar een bron ontbrak, staat dat bij het onderwerp.</p>
+  <div class="grid2">
+    <ul>
+      <li><a href="https://github.com/SteamDatabase/GameTracking-CS2">SteamDatabase GameTracking-CS2</a>: spelmodi, cvars en meegeleverde maps</li>
+      <li><a href="https://github.com/kus/cs2-modded-server">kus/cs2-modded-server</a>: startparameters, rcon-beperking, Workshop-ID's</li>
+      <li><a href="https://help.dathost.net/article/137-cs2-rcon">DatHost: CS2 RCON</a> en <a href="https://help.dathost.net/article/144-cs2-custom-and-workshop-maps">Workshop-maps</a></li>
+      <li><a href="https://hub.tcno.co/games/cs2/dedicated_server/">TroubleChute: CS2-server vanuit de normale installatie</a></li>
+      <li><a href="https://steamcommunity.com/app/730/discussions/0/3881597253359734379">Steam: CS2-LAN zonder internet lukt niet</a></li>
+      <li><a href="https://store.steampowered.com/app/4704690/MECCHA_CHAMELEON/">Steam: Meccha Chameleon</a> en <a href="https://store.steampowered.com/news/app/4704690">patchnotes</a></li>
+      <li><a href="https://store.steampowered.com/app/1048660">Steam: Knight Squad 2</a> en <a href="https://steamcommunity.com/app/1048660/discussions/0/3101267090242954878/">FAQ over Trials</a></li>
+    </ul>
+    <ul>
+      <li><a href="https://store.steampowered.com/app/231430/Company_of_Heroes_2/">Steam: Company of Heroes 2</a> en <a href="https://www.coh2.org/topic/67675/title/post/653323">coh2.org over AI-niveaus</a></li>
+      <li><a href="https://ageofempires.com/news/aoeii_de_update_56005">AoE2 DE update 56005: handicap</a> en <a href="https://forums.ageofempires.com/t/lan-lobby-visibility-fix/287492">fix LAN-lobby</a></li>
+      <li><a href="https://store.steampowered.com/app/945360/Among_Us/">Steam: Among Us</a> en <a href="https://www.innersloth.com/info-on-accounts">Innersloth-accounts</a></li>
+      <li><a href="https://www.pcgamer.com/rocket-league-is-getting-transparent-goalposts-and-lan-support-today">PC Gamer: LAN in Rocket League</a> en <a href="https://www.gamingonlinux.com/2026/02/rocket-league-is-adding-easy-anti-cheat-psyonix-say-linux-will-still-be-supported-with-proton">Easy Anti-Cheat (2026)</a></li>
+      <li><a href="https://www.notebookcheck.net/Steam-Friendslop-game-goes-viral-Tips-every-beginner-should-know-for-Meccha-Chameleon.1324373.0.html">Notebookcheck: tips voor Meccha Chameleon</a></li>
+    </ul>
+  </div>
+</div></section>
+
+<footer><div class="wrap">LieLoLan-handboek · de CS2-tool is geschreven voor Windows 10/11 en nog niet getest op een echte server: doe thuis één proefrun.</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="batsrc">@@BAT@@</script>
+
+<script>
+{
+const $ = i => document.getElementById(i);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 1600); };
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast('Gekopieerd'); }
+  catch (e) { toast('Kopiëren lukt niet; selecteer de tekst handmatig'); }
+}
+
+/* ---------- CS2-data (gelijk aan LieLoLan-CS2.bat) ---------- */
+// Aanraders staan vooraan; rec = aantal aanraders (zie sectie Mapadvies).
+const MAPS_COMP = ['de_dust2','de_inferno','de_mirage','de_cache','de_ancient','cs_office','cs_italy','de_nuke','de_anubis','de_vertigo','de_overpass','de_train','de_cbble'];
+const MAPS_AR = ['ar_shoots','ar_baggage','ar_pool_day','ar_shoots_night'];
+const MAPS_WING = ['de_inferno','de_nuke','de_vertigo','de_overpass','de_cbble','de_debris','de_eldorado','de_poseidon'];
+const MAPS_RETAKE = ['de_inferno','de_mirage','de_dust2','de_cache','de_ancient','de_nuke','de_anubis','de_vertigo','de_overpass','de_train','de_cbble','de_ancient_night'];
+const MODES = {
+  comp:   {name:'Competitive 4v4', t:0, m:1, maps:MAPS_COMP, rec:7, hint:'Klassieke bomb-modus. Aanraders voor 4v4: Dust2, Inferno, Mirage, Cache, Ancient, Office en Italy.'},
+  casual: {name:'Casual (basis voor fun)', t:0, m:0, maps:MAPS_COMP, rec:7, hint:'Losser: geen friendly fire, gratis armor. Combineer met fun-regels.'},
+  ar:     {name:'Arms Race (gungame)', t:1, m:0, maps:MAPS_AR, rec:3, hint:'Elke kill een ander wapen; wie als eerste met het gouden mes scoort, wint.'},
+  dm:     {name:'Deathmatch', t:1, m:2, maps:MAPS_COMP, rec:7, hint:'Direct respawnen. Prima opwarmer voor een avond CS2.'},
+  wing:   {name:'Wingman 2v2 (max. 4)', t:0, m:2, maps:MAPS_WING, rec:3, hint:'2 tegen 2 op één bombsite, 16 rondes. Voor als jullie met 4 zijn of in twee groepjes spelen.'},
+  retake: {name:'Retakes (4–8 spelers)', t:0, m:5, maps:MAPS_RETAKE, rec:5, hint:'De bom ligt al; CT moet hem terugpakken. Iedereen krijgt elke ronde een uitrusting. Standaard 3 T tegen 4 CT.'}
+};
+const RESET = 'sv_gravity 800; sv_enablebunnyhopping 0; sv_autobunnyhopping 0; mp_damage_headshot_only 0; mp_buy_allow_guns 255; mp_buy_allow_grenades 1; mp_ct_default_primary ""; mp_t_default_primary ""; mp_ct_default_secondary weapon_hkp2000; mp_t_default_secondary weapon_glock; mp_ct_default_melee weapon_knife; mp_t_default_melee weapon_knife; mp_weapons_allow_zeus 1; mp_death_drop_gun 1; mp_give_player_c4 1; mp_afterroundmoney 0; mp_maxmoney 16000; mp_free_armor 0; mp_teammates_are_enemies 0; mp_dm_teammode 0; cash_team_bonus_shorthanded 0; bot_quota_mode normal';
+const BASE = 'bot_kick; bot_quota 0; mp_autoteambalance 0; mp_limitteams 0; mp_autokick 0; sv_hibernate_when_empty 0; mp_spectators_max 4; mp_match_end_restart 1; mp_match_end_changelevel 0; mp_endmatch_votenextmap 0';
+const ANTIGHOST = 'sv_deadtalk 0; sv_talk_after_dying_time 0; sv_alltalk 0; sv_full_alltalk 0; sv_talk_enemy_dead 0; sv_talk_enemy_living 0; sv_spec_hear 0; mp_forcecamera 1';
+const UNEVEN = {
+  none: '',
+  cash: 'bot_quota_mode normal; bot_kick; bot_quota 0; cash_team_bonus_shorthanded 1000',
+  bot:  'cash_team_bonus_shorthanded 0; bot_difficulty 1; bot_join_team any; bot_quota_mode fill; bot_quota 8'
+};
+const FUNS = [
+  {id:'knife',  name:'Alleen messen',            cmd:'mp_ct_default_secondary ""; mp_t_default_secondary ""; mp_buy_allow_guns 0; mp_buy_allow_grenades 0; mp_weapons_allow_zeus 0; mp_free_armor 2; mp_give_player_c4 0'},
+  {id:'deagle', name:'Alleen deagle',            cmd:'mp_ct_default_secondary weapon_deagle; mp_t_default_secondary weapon_deagle; mp_buy_allow_guns 0; mp_buy_allow_grenades 0; mp_death_drop_gun 0; mp_give_player_c4 0; mp_free_armor 2'},
+  {id:'pistol', name:'Alleen pistolen',          cmd:'mp_buy_allow_guns 1'},
+  {id:'zeus',   name:'Zeus-feest',               cmd:'mp_ct_default_melee "weapon_knife weapon_taser"; mp_t_default_melee "weapon_knife weapon_taser"; mp_weapons_allow_zeus -1; mp_taser_recharge_time 2; mp_ct_default_secondary ""; mp_t_default_secondary ""; mp_buy_allow_guns 0; mp_buy_allow_grenades 0; mp_give_player_c4 0; mp_free_armor 2'},
+  {id:'snipe',  name:'Alleen snipers',           cmd:'mp_buy_allow_guns 16'},
+  {id:'hs',     name:'Alleen headshots',         cmd:'mp_damage_headshot_only 1'},
+  {id:'grav',   name:'Lage zwaartekracht',       cmd:'sv_gravity 250'},
+  {id:'bhop',   name:'Bunnyhop',                 cmd:'sv_enablebunnyhopping 1; sv_autobunnyhopping 1'},
+  {id:'rich',   name:'Altijd $16.000',           cmd:'mp_startmoney 16000; mp_afterroundmoney 16000'}
+];
+/* Workshop-aanraders (ID's gecontroleerd op de Workshop-pagina, zie sectie Workshop) */
+const WORKSHOP = [
+  {"id": "3084291314", "name": "AIM Map", "mode": "casual", "cmd": "", "note": "AIM Map: Aim/duel. Modus: Casual 0/0 (of 4v4-preset). Zonder plug-ins: Ja."},
+  {"id": "3199551320", "name": "aim_redline", "mode": "casual", "cmd": "", "note": "aim_redline: Aim/duel. Modus: Casual 0/0. Zonder plug-ins: Ja."},
+  {"id": "3245740485", "name": "aim_multigame", "mode": "casual", "cmd": "", "note": "aim_multigame: Aim/duel. Modus: Niet vermeld; probeer Casual 0/0. Zonder plug-ins: Ja, volgens de maker (test thuis)."},
+  {"id": "3367343580", "name": "awp_lego_2", "mode": "casual", "cmd": "mp_ct_default_primary weapon_awp; mp_t_default_primary weapon_awp", "note": "awp_lego_2: AWP. Modus: Casual 0/0; preset geeft iedereen een AWP. Zonder plug-ins: Ja."},
+  {"id": "3070923343", "name": "Pool Day (Classic)", "mode": "casual", "cmd": "", "note": "Pool Day (Classic): Fun. Modus: Casual 0/0. Zonder plug-ins: Ja."},
+  {"id": "3263935964", "name": "Pool Day (Arms Race)", "mode": "ar", "cmd": "", "note": "Pool Day (Arms Race): Fun. Modus: Arms Race 1/0. Zonder plug-ins: Ja."},
+  {"id": "3592238209", "name": "Fy Snow", "mode": "casual", "cmd": "", "note": "Fy Snow: Fun. Modus: Casual 0/0. Zonder plug-ins: Ja."},
+  {"id": "3097973183", "name": "Lego Multigames", "mode": "casual", "cmd": "", "note": "Lego Multigames: Minigames. Modus: Casual 0/0; anders Custom 3/0. Zonder plug-ins: Ja (maplogica; test thuis)."},
+  {"id": "3615968422", "name": "Prophunt Mirage", "mode": "casual", "cmd": "", "note": "Prophunt Mirage: Minigames. Modus: Niet vermeld; probeer Casual 0/0. Zonder plug-ins: Waarschijnlijk (test thuis)."},
+  {"id": "3079692971", "name": "Aztec", "mode": "comp", "cmd": "", "note": "Aztec: Klassiek. Modus: Competitive 0/1. Zonder plug-ins: Ja."},
+  {"id": "3694043544", "name": "Assault", "mode": "comp", "cmd": "", "note": "Assault: Klassiek. Modus: Competitive 0/1 (gijzelaars). Zonder plug-ins: Ja."},
+  {"id": "3070293560", "name": "de_cbble (CS:GO-versie)", "mode": "comp", "cmd": "", "note": "de_cbble (CS:GO-versie): Klassiek. Modus: Competitive 0/1. Zonder plug-ins: Ja."}
+];
+const PRESETS = [
+  {n:'4v4 serieus', s:{mode:'comp', rounds:'24', ot:true, ff:true, funs:[]}},
+  {n:'4v4 kort',    s:{mode:'comp', rounds:'16', ot:true, ff:true, funs:[]}},
+  {n:'Arms Race',   s:{mode:'ar', funs:[]}},
+  {n:'Deathmatch',  s:{mode:'dm', funs:[]}},
+  {n:'Messen',      s:{mode:'casual', funs:['knife']}},
+  {n:'Deagle-headshots', s:{mode:'casual', funs:['deagle','hs']}},
+  {n:'Zeus-feest',  s:{mode:'casual', funs:['zeus']}},
+  {n:'Maanlanding', s:{mode:'casual', funs:['snipe','grav','rich']}},
+  {n:'Bunnyhop',    s:{mode:'casual', funs:['bhop','rich']}},
+  {n:'4v3 + 1 bot', s:{mode:'comp', rounds:'16', ot:true, ff:true, uneven:'bot', funs:[]}},
+  {n:'4v3 + extra geld', s:{mode:'comp', rounds:'16', ot:true, ff:true, uneven:'cash', funs:[]}},
+  {n:'Wingman 2v2', s:{mode:'wing', funs:[]}},
+  {n:'Retakes',     s:{mode:'retake', rtn:'7', funs:[]}}
+];
+
+$('mode').innerHTML = Object.entries(MODES).map(([k,v]) => `<option value="${k}">${esc(v.name)}</option>`).join('');
+$('funs').innerHTML = FUNS.map(f => `<label><input type="checkbox" id="fun-${f.id}"> ${esc(f.name)}</label>`).join('');
+$('wspick').innerHTML = '<option value="">Geen (gewone map)</option>' + WORKSHOP.map(w => `<option value="${w.id}">${esc(w.name)} · ${esc(MODES[w.mode].name.split(' (')[0])}</option>`).join('');
+$('presets').innerHTML = PRESETS.map((p,i) => `<button type="button" class="small" data-p="${i}" aria-pressed="false">${esc(p.n)}</button>`).join('');
+
+function fillMaps(keep) {
+  const md = MODES[$('mode').value];
+  const cur = keep || $('map').value;
+  const opt = m => `<option>${m}</option>`;
+  $('map').innerHTML = `<optgroup label="Aanbevolen">${md.maps.slice(0, md.rec).map(opt).join('')}</optgroup><optgroup label="Overige">${md.maps.slice(md.rec).map(opt).join('')}</optgroup>`;
+  if (md.maps.includes(cur)) $('map').value = cur;
+}
+function applyPreset(i) {
+  const s = PRESETS[i].s;
+  $('mode').value = s.mode; fillMaps(s.map);
+  $('ws').value = s.ws || ''; $('wspick').value = s.ws || '';
+  $('uneven').value = s.uneven || 'none';
+  if (s.rtn) $('rtn').value = s.rtn;
+  if (s.rounds) $('rounds').value = s.rounds;
+  if ('ot' in s) $('ot').checked = s.ot;
+  if ('ff' in s) $('ff').checked = s.ff;
+  FUNS.forEach(f => $('fun-' + f.id).checked = s.funs.includes(f.id));
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p == i));
+  render();
+}
+
+const clean = s => s.replace(/[";]/g, '').trim() || 'Team';
+function build() {
+  const mode = $('mode').value, md = MODES[mode];
+  const ws = $('ws').value.trim();
+  const mapCmd = /^\d{6,}$/.test(ws) ? `host_workshop_map ${ws}` : `changelevel ${$('map').value}`;
+  const step1 = `${RESET}; game_type ${md.t}; game_mode ${md.m}; ${mapCmd}`;
+  const funs = FUNS.filter(f => $('fun-' + f.id).checked).map(f => f.cmd);
+  const wsx = WORKSHOP.find(w => w.id === ws);
+  if (wsx && wsx.cmd) funs.push(wsx.cmd);
+  const teams = [`mp_teamname_1 "${clean($('t1').value)}"`, `mp_teamname_2 "${clean($('t2').value)}"`];
+  let step2;
+  if (mode === 'comp') {
+    step2 = [BASE, `mp_maxrounds ${$('rounds').value}`, `mp_overtime_enable ${$('ot').checked ? 1 : 0}`, 'mp_overtime_maxrounds 6', 'mp_overtime_startmoney 12500', 'mp_halftime 1', 'mp_match_can_clinch 1', `mp_freezetime ${$('freeze').value}`, 'mp_roundtime_defuse 1.92', 'mp_buytime 20', 'mp_startmoney 800', `mp_friendlyfire ${$('ff').checked ? 1 : 0}`, ANTIGHOST, 'mp_team_timeout_max 2', ...teams, UNEVEN[$('uneven').value], ...funs, 'mp_warmup_pausetimer 1', 'mp_warmup_start'].filter(Boolean).join('; ');
+  } else if (mode === 'wing') {
+    step2 = [BASE, ANTIGHOST, ...teams, ...funs, 'mp_warmup_pausetimer 1', 'mp_warmup_start'].join('; ');
+  } else if (mode === 'retake') {
+    const n = +$('rtn').value, t = Math.floor(n / 2);
+    step2 = [BASE, ANTIGHOST, `mp_retake_t_count ${t}`, `mp_retake_ct_count ${n - t}`, ...funs, 'mp_warmup_end'].join('; ');
+  } else if (mode === 'casual') {
+    step2 = [BASE, ANTIGHOST, 'mp_maxrounds 16', 'mp_halftime 1', 'mp_freezetime 5', 'mp_friendlyfire 0', ...funs, 'mp_warmup_end'].join('; ');
+  } else if (mode === 'ar') {
+    step2 = [BASE, ...funs, 'mp_warmup_end'].join('; ');
+  } else {
+    const team = $('dmteam').checked;
+    step2 = [BASE, `mp_timelimit ${$('dmtime').value}`, team ? 'mp_dm_teammode 1; mp_teammates_are_enemies 0' : 'mp_teammates_are_enemies 1', ...funs, 'mp_warmup_end'].join('; ');
+  }
+  return {step1, step2, mode};
+}
+const rconify = s => s.split(';').map(x => x.trim()).filter(Boolean).map(x => 'rcon ' + x).join('; ');
+
+function block(title, text, hint) {
+  return `<div class="out"><div class="hd"><b>${esc(title)}</b><button type="button" class="small" data-copy="${esc(text)}">Kopieer</button></div><pre>${esc(text)}</pre>${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
+}
+const QUICK = [
+  ['Wedstrijd starten', 'mp_warmup_pausetimer 0; mp_warmup_end', 'W'],
+  ['Pauze', 'mp_pause_match', 'P'], ['Verder', 'mp_unpause_match', 'U'],
+  ['Teams wisselen', 'mp_swapteams', 'S'], ['Teams husselen', 'mp_scrambleteams', 'C'],
+  ['Herstart', 'mp_restartgame 3', 'R'], ['Bots eruit', 'bot_kick; bot_quota 0', 'B'], ['Status', 'status', 'C']
+];
+function render() {
+  const tgt = document.querySelector('input[name=tgt]:checked').value;
+  const mode = $('mode').value;
+  $('comp-opts').hidden = mode !== 'comp';
+  $('team-opts').hidden = mode !== 'comp' && mode !== 'wing';
+  $('rt-opts').hidden = mode !== 'retake';
+  const wsx = WORKSHOP.find(w => w.id === $('ws').value.trim());
+  $('wshint').innerHTML = wsx ? esc(wsx.note) : (/^\d{6,}$/.test($('ws').value.trim()) ? 'Eigen Workshop-ID: de map-keuze hierboven wordt genegeerd.' : '');
+  $('dm-opts').hidden = mode !== 'dm';
+  $('rcon-opts').hidden = tgt !== 'rcon';
+  $('modehint').textContent = MODES[mode].hint;
+  const {step1, step2} = build();
+  let html = '';
+  if (tgt === 'tool') {
+    html = block('Plak bij [C] in de LieLoLan-tool', `${step1}; lielo_wait 15; ${step2}`, 'De tool stuurt stap 1, wacht tot de map geladen is en stuurt dan stap 2.');
+  } else if (tgt === 'con') {
+    html = block('Stap 1: modus en map', step1, 'Plak in de console van de host of in het servervenster. Geen map geladen (net opgestart)? Vervang <code>changelevel</code> door <code>map</code>.')
+         + block('Stap 2: regels (zodra de map geladen is)', step2);
+  } else {
+    const ip = $('ip').value.trim(), pw = $('pw').value.trim();
+    html = block('Eenmalig: verbinden', `rcon_address ${ip}:27015; rcon_password ${pw}`, 'Alleen vanuit het hoofdmenu, niet terwijl je op die server speelt.')
+         + block('Stap 1: modus en map', rconify(step1))
+         + block('Stap 2: regels (na ±15 seconden)', rconify(step2));
+  }
+  $('outs').innerHTML = html;
+  $('qchint').textContent = tgt === 'tool' ? 'In de tool zijn dit losse toetsen (zie de letters). Klik om het commando te kopiëren.' : 'Klik om het commando te kopiëren.';
+  $('qc').innerHTML = QUICK.map(([n, c, k]) => {
+    const t = tgt === 'rcon' ? rconify(c) : c;
+    return `<button type="button" class="small" data-copy="${esc(t)}" title="${esc(t)}">${esc(n)}${tgt === 'tool' && k !== 'C' ? ' · ' + k : ''}</button>`;
+  }).join('');
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (b) copy(b.dataset.copy);
+  const p = e.target.closest('[data-p]'); if (p) applyPreset(+p.dataset.p);
+});
+$('mode').addEventListener('change', () => { fillMaps(); render(); });
+$('wspick').addEventListener('change', () => {
+  const w = WORKSHOP.find(x => x.id === $('wspick').value);
+  $('ws').value = w ? w.id : '';
+  if (w && $('mode').value !== w.mode) { $('mode').value = w.mode; fillMaps(); }
+  render();
+});
+$('f').addEventListener('input', render);
+$('f').addEventListener('change', render);
+
+/* ---------- Tool downloaden als zip ---------- */
+const batText = $('batsrc').textContent.replace(/^\s*\n/, '').replace(/\r?\n/g, '\r\n');
+const readme = "LieLoLan CS2-tool\r\n\r\nSTARTEN\r\n1. Pak deze zip uit naar een eigen map (bijv. op het bureaublad).\r\n2. Dubbelklik LieLoLan-CS2.bat. Waarschuwt Windows? Kies \"Meer info\" en \"Toch uitvoeren\".\r\n3. Host: kies F (eenmalig) en daarna H.\r\n   Anderen: kies V en vul het IP en wachtwoord van de host in.\r\n\r\nTHUISTEST VOOR DE HOST (10 minuten, liefst met een tweede pc)\r\nPer stap: wat je doet -> wat je moet zien. [Mis?] = wat te doen als het misgaat.\r\n1. Tool starten -> menu \"LieLoLan CS2\".\r\n   [Mis?] Venster flitst weg of rode tekst: maak een foto en gebruik plan B uit het handboek.\r\n2. F, beheerdersvraag: Ja -> \"Firewallregel toegevoegd\".\r\n   [Mis?] \"Geannuleerd\": opnieuw F en Ja kiezen.\r\n3. H, map 1 (de_dust2) -> tweede zwart venster (server); binnen een minuut \"Server draait\" + IP + wachtwoord.\r\n   [Mis?] \"CS2 niet gevonden\": staat CS2 via Steam op deze pc? \"Don't have network config\": geen internet.\r\n4. CS2 starten, console: connect localhost:27015 -> je staat op Dust2, warmupklok telt NIET af, geen bots.\r\n   [Mis?] Bots: B. Warmup telt af: A.\r\n5. Tweede pc: tool starten, V, IP + wachtwoord van de host -> \"Verbinding werkt.\"\r\n   [Mis?] Geen verbinding: F op de host gedaan? Zelfde netwerk?\r\n6. Tweede pc in CS2: connect <IP van de host>:27015 -> beide spelers in de map, met M elk een team kiezen.\r\n7. Tweede pc in de tool: 2 (4v4 kort), map 2 (de_inferno) -> iedereen naar Inferno, tool meldt \"Klaar.\", warmup staat stil, geen bots.\r\n   [Mis?] A. Komt het daarna terug: noteer wat je ziet.\r\n8. Einde wedstrijd: C en plak  mp_maxrounds 2; mp_roundtime_defuse 1; mp_freezetime 2  daarna W.\r\n   Na 2 rondes -> eindscorebord, GEEN mapstemming, na ~25 s begint dezelfde map opnieuw zonder bots.\r\n   [Mis?] Toch een stemming of bots: A, en geef het door. Zet daarna met 2 de echte regels terug.\r\n9. Q in de tool en het servervenster sluiten.\r\n\r\nUitleg: zie het LieLoLan-handboek (secties Thuistest en CS2-handleiding).\r\n";
+function crc32(b) {
+  let c, t = crc32.t || (crc32.t = Array.from({length:256}, (_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  let crc = 0xFFFFFFFF; for (const x of b) crc = t[(crc ^ x) & 255] ^ (crc >>> 8); return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(h.buffer), name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + data.length;
+  }
+  const csize = central.reduce((a, x) => a + x.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)]);
+}
+let downloads = null;
+window.claude?.use?.('downloads').then(d => { downloads = d; }).catch(() => {});
+$('dl').addEventListener('click', async () => {
+  if (!downloads) { toast('Download niet beschikbaar hier; gebruik "Kopieer de code"'); return; }
+  try {
+    await downloads.save({filename:'LieLoLan-CS2.zip', data:makeZip([{name:'LieLoLan-CS2.bat', text:batText}, {name:'LEESMIJ.txt', text:readme}])});
+  } catch (err) { if (err?.code !== 'declined') toast('Download mislukt; gebruik "Kopieer de code"'); }
+});
+$('cpbat').addEventListener('click', () => copy(batText));
+
+/* ---------- Teamverdeler ---------- */
+const DEFAULT_PLAYERS = [['Speler 1',4,1],['Speler 2',3,1],['Speler 3',5,1],['Speler 4',2,1],['Speler 5',3,2],['Speler 6',4,2],['Speler 7',2,2],['Speler 8',3,2]];
+let players;
+try { players = JSON.parse(localStorage.getItem('lielo-players')) || DEFAULT_PLAYERS; } catch (e) { players = DEFAULT_PLAYERS; }
+players = players.map((p, i) => [p[0], p[1], p[2] || (i < 4 ? 1 : 2)]);
+try { const r = JSON.parse(localStorage.getItem('lielo-rooms')); if (r) { $('room1').value = r[0]; $('room2').value = r[1]; } } catch (e) {}
+const roomName = r => $('room' + r).value.trim() || 'Ruimte ' + r;
+function drawPlayers() {
+  $('plist').innerHTML = players.map((p, i) => `<div><input id="pn${i}" aria-label="Naam speler ${i + 1}" value="${esc(p[0])}"><select id="ps${i}" aria-label="Niveau speler ${i + 1}">${[1,2,3,4,5].map(v => `<option value="${v}"${v == p[1] ? ' selected' : ''}>${v}</option>`).join('')}</select><select id="pr${i}" aria-label="Ruimte speler ${i + 1}">${[1,2].map(v => `<option value="${v}"${v == p[2] ? ' selected' : ''}>${esc(roomName(v))}</option>`).join('')}</select></div>`).join('');
+}
+drawPlayers();
+function readPlayers() {
+  players = players.map((_, i) => [$('pn' + i).value.trim(), +$('ps' + i).value, +$('pr' + i).value]);
+  try { localStorage.setItem('lielo-players', JSON.stringify(players)); localStorage.setItem('lielo-rooms', JSON.stringify([$('room1').value, $('room2').value])); } catch (e) {}
+  return players.filter(p => p[0]);
+}
+$('plist').addEventListener('input', readPlayers);
+$('plist').addEventListener('change', readPlayers);
+for (const r of ['room1', 'room2']) $(r).addEventListener('input', () => {
+  readPlayers();
+  for (let i = 0; i < players.length; i++) for (const v of [1, 2]) $('pr' + i).options[v - 1].textContent = roomName(v);
+});
+function partitions(list, k) {
+  // alle verdelingen van list in k gelijke groepen (eerste element vast in groep 1 tegen dubbelingen)
+  if (k === 1) return [[list]];
+  const size = list.length / k, out = [], [first, ...rest] = list;
+  const combos = (arr, n, start = 0, cur = []) => n === 0 ? [cur] : arr.slice(start).flatMap((x, j) => combos(arr, n - 1, start + j + 1, [...cur, x]));
+  for (const c of combos(rest, size - 1)) {
+    const g = [first, ...c], left = rest.filter(x => !c.includes(x));
+    for (const p of partitions(left, k - 1)) out.push([g, ...p]);
+  }
+  return out;
+}
+let lastK = 2;
+function makeTeams(k) {
+  lastK = k;
+  const ps = readPlayers();
+  if (ps.length % k) { $('teamout').innerHTML = `<p>Met ${ps.length} namen kun je geen ${k} gelijke teams maken.</p>`; return; }
+  const sum = g => g.reduce((a, p) => a + p[1], 0);
+  const scored = partitions(ps, k).map(p => { const s = p.map(sum); return {p, d: Math.max(...s) - Math.min(...s)}; });
+  const best = Math.min(...scored.map(x => x.d));
+  const pool = scored.filter(x => x.d === best);
+  const pick = pool[Math.floor(Math.random() * pool.length)].p;
+  const names = k === 2 ? ['Team A','Team B'] : ['Duo 1','Duo 2','Duo 3','Duo 4'];
+  $('teamout').innerHTML = pick.map((g, i) => `<div class="team"><h4><span>${names[i] || 'Team ' + (i + 1)}</span><span>${sum(g)}</span></h4><ul>${g.map(p => `<li>${esc(p[0])} (${p[1]})</li>`).join('')}</ul></div>`).join('');
+  if (k === 2) { $('t1').value = 'Team A'; $('t2').value = 'Team B'; render(); }
+}
+function makeRoomTeams() {
+  lastK = 'room';
+  const ps = readPlayers();
+  const sum = g => g.reduce((a, p) => a + p[1], 0);
+  const g = [ps.filter(p => p[2] === 1), ps.filter(p => p[2] === 2)];
+  const n = [roomName(1), roomName(2)];
+  const team = (list, i) => `<div class="team"><h4><span>${esc(n[i])}</span><span>${sum(list)}</span></h4><ul>${list.map(p => `<li>${esc(p[0])} (${p[1]})</li>`).join('')}</ul></div>`;
+  const d = Math.abs(sum(g[0]) - sum(g[1]));
+  let tip = '';
+  if (Math.abs(g[0].length - g[1].length) > 1) {
+    const big = g[0].length > g[1].length ? 0 : 1, small = 1 - big;
+    const best = g[big].map(p => ({p, d: Math.abs((sum(g[big]) - p[1]) - (sum(g[small]) + p[1]))})).sort((a, b) => a.d - b.d)[0];
+    tip = `${esc(n[big])} heeft ${g[big].length} spelers en ${esc(n[small])} ${g[small].length}. Laat iemand verhuizen; het eerlijkst is <b>${esc(best.p[0])}</b> naar ${esc(n[small])} (niveauverschil wordt ${best.d}).`;
+  } else {
+    if (g[0].length !== g[1].length) tip = `Oneven (${g[0].length} tegen ${g[1].length}): kies in de commandobouwer bij <i>Oneven teams</i> een bot of extra geld, of zie <a href="#minder">Met minder spelers</a>. `;
+    if (d >= 2) {
+      let best = null;
+      for (const a of g[0]) for (const b of g[1]) {
+        const nd = Math.abs((sum(g[0]) - a[1] + b[1]) - (sum(g[1]) - b[1] + a[1]));
+        if (!best || nd < best.nd) best = {a, b, nd};
+      }
+      if (best && best.nd < d) tip += `Niveauverschil ${d}. Eerlijker: <b>${esc(best.a[0])}</b> en <b>${esc(best.b[0])}</b> wisselen van ruimte (verschil wordt ${best.nd}). Of laat het zo en wissel na een paar maps.`;
+    }
+  }
+  $('teamout').innerHTML = team(g[0], 0) + team(g[1], 1) + (tip ? `<p class="note" style="grid-column:1/-1">${tip}</p>` : '');
+  $('t1').value = clean(n[0]); $('t2').value = clean(n[1]); render();
+}
+$('mkroom').addEventListener('click', makeRoomTeams);
+$('mk2').addEventListener('click', () => makeTeams(2));
+$('mk4').addEventListener('click', () => makeTeams(4));
+$('mkagain').addEventListener('click', () => lastK === 'room' ? makeTeams(2) : makeTeams(lastK));
+
+fillMaps();
+applyPreset(0);
+makeTeams(2);
+addEventListener('claude:export', e => e.detail.setRows('#plist', players.map(p => ({Naam: p[0], Niveau: String(p[1]), Ruimte: roomName(p[2])}))));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
