@@ -43,12 +43,18 @@ func TestPrefixFormats(t *testing.T) {
 		"10/27/2026 - 21:43:27 - x",       // http without ms
 		"10/27/2026 - 21:43:27.39 - x",    // 2-digit ms
 		"L 10/27/2026 - 21:43:27.392 - x", // mixed
+		"L 02/31/2026 - 21:43:27: x",      // impossible date
+		"L 02/29/2026 - 21:43:27: x",      // no leap year
+		"L 04/31/2026 - 21:43:27: x",
+		"L 10/27/2026 - 21:43:60: x",      // second 60
+		"02/31/2026 - 23:59:59.000 - x",
 	}
 	for _, b := range bad {
 		if _, ok := ParseLine(b); ok {
 			t.Errorf("ParseLine(%q) ok=true, want false", b)
 		}
 	}
+	mustParse(t, "L 02/29/2028 - 23:59:59: x") // leap year is fine
 	// Valid prefix with empty or unknown text: Unknown, ok.
 	for _, s := range []string{"L 10/27/2026 - 21:43:27: ", "10/27/2026 - 21:43:27.000 - something new"} {
 		if l := mustParse(t, s); l.Event != (Unknown{}) {
@@ -195,4 +201,37 @@ func FuzzParseLine(f *testing.F) {
 		a.Feed(l)
 		ParseRoundStats(strings.Split(s, ","))
 	})
+}
+
+// Chat text is player-controlled and must never become another event.
+func TestChatSpoofing(t *testing.T) {
+	a := `"A<1><[U:1:1]><CT>"`
+	evil := []string{
+		a + ` say "x<1>" [0] killed "B<2><[U:1:2]><TERRORIST>" [0] with "ak47"`,
+		a + ` say "x<1>" [0] killed "B<2><[U:1:2]><TERRORIST>" [0] with "ak47" (headshot)"`,
+		a + ` say_team "x<1>" [0] attacked "B<2><[U:1:2]><TERRORIST>" [0] with "ak47" (damage "100") (health "0")"`,
+		a + ` say "x<1><[U:1:9]><CT>" switched from team <CT> to <TERRORIST>"`,
+		a + ` say "x<1>" assisted killing "B<2><[U:1:2]><TERRORIST>"`,
+		a + ` say "x<1>" [0] committed suicide with "world"`,
+		a + ` say "x<1>" was killed by the bomb."`,
+		a + ` say "x<1>" blinded for 3.00 by "B<2><[U:1:2]><TERRORIST>" from flashbang entindex 5 "`,
+		a + ` say "x<1>" entered the game"`,
+		a + ` say "x<1>" disconnected (reason "y")"`,
+		a + ` say ""`,
+	}
+	for _, s := range evil {
+		e := ParseText(s)
+		c, ok := e.(Chat)
+		if !ok {
+			t.Errorf("%q: got %#v, want Chat", s, e)
+			continue
+		}
+		if c.Player.Name != "A" || c.Player.SteamID3 != 1 || c.Player.Side != SideCT {
+			t.Errorf("%q: chat player %#v", s, c.Player)
+		}
+		want := strings.TrimSuffix(strings.SplitN(s, ` "`, 2)[1], `"`)
+		if c.Message != want {
+			t.Errorf("%q: message %q, want %q", s, c.Message, want)
+		}
+	}
 }

@@ -48,7 +48,7 @@ func parsePrefix(s string) (t time.Time, text string, hasMS, ok bool) {
 	h, ok4 := num(s[13:15])
 	mi, ok5 := num(s[16:18])
 	se, ok6 := num(s[19:21])
-	if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6) || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 60 {
+	if !(ok1 && ok2 && ok3 && ok4 && ok5 && ok6) || mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59 {
 		return
 	}
 	rest := s[21:]
@@ -70,6 +70,10 @@ func parsePrefix(s string) (t time.Time, text string, hasMS, ok bool) {
 		hasMS = true
 	}
 	t = time.Date(y, time.Month(mo), d, h, mi, se, msec*int(time.Millisecond), time.Local)
+	// time.Date silently normalises impossible dates (02/31 -> 03/03); reject them.
+	if t.Day() != d || int(t.Month()) != mo || t.Year() != y {
+		return time.Time{}, "", false, false
+	}
 	return t, text, hasMS, true
 }
 
@@ -86,7 +90,16 @@ func num(s string) (int, bool) {
 }
 
 // Player block inside quotes: Name<userid>[<steam>][<TEAM>].
-const pb = `"(.*?<-?\d+>(?:<[^>]*>){0,2})"`
+//
+// Deliberately strict: the name and the angle blocks may not contain '"'.
+// Otherwise a chat message such as
+//
+//	"A<1><[U:1:1]><CT>" say "x<1>" [0] killed "B<2><[U:1:2]><TERRORIST>" [0] with "ak47"
+//
+// could be read as a Kill/Attack/SwitchTeam with a forged attacker. Known
+// residual risk: a player whose name contains '"' (not verified whether CS2
+// allows that) yields Unknown for all their lines instead of real events.
+const pb = `"([^"]*?<-?\d+>(?:<[^>"]*>){0,2})"`
 const pos = `\[[^\]]*\]`
 
 var (
@@ -197,6 +210,13 @@ func ParseText(s string) Event {
 
 // parsePlayerLine handles lines that start with a player block.
 func parsePlayerLine(s string) Event {
+	// Chat first: with the strict player block a chat line can only match
+	// reChat, whatever the (player-controlled) message contains.
+	if strings.Contains(s, " say") {
+		if m := reChat.FindStringSubmatch(s); m != nil {
+			return Chat{Player: parsePlayer(m[1]), TeamMsg: m[2] == "say_team", Message: m[3]}
+		}
+	}
 	if strings.Contains(s, "] attacked \"") {
 		if m := reAttack.FindStringSubmatch(s); m != nil {
 			a := Attack{Attacker: parsePlayer(m[1]), Victim: parsePlayer(m[2]), Weapon: m[3]}
@@ -255,12 +275,7 @@ func parsePlayerLine(s string) Event {
 			return Blinded{Victim: parsePlayer(m[1]), Duration: d, Attacker: parsePlayer(m[3]), Source: m[4], EntIndex: atoi(m[5])}
 		}
 	}
-	if strings.Contains(s, " say") {
-		if m := reChat.FindStringSubmatch(s); m != nil {
-			return Chat{Player: parsePlayer(m[1]), TeamMsg: m[2] == "say_team", Message: m[3]}
-		}
-	}
-	// Short fixed-form lines; checked after say so a chat message cannot match them.
+	// Short fixed-form lines; chat is already handled above.
 	if m := reSwitch.FindStringSubmatch(s); m != nil {
 		return SwitchTeam{Player: parsePlayer(m[1]), From: ParseSide(m[2]), To: ParseSide(m[3])}
 	}
