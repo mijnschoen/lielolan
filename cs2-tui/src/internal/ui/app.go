@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -72,6 +73,7 @@ type App struct {
 	Vote    *vote.Runner // chat vote (Stemming)
 
 	opts   Options
+	lock   *dataLock
 	ctx    context.Context
 	cancel context.CancelFunc
 	exec   *swapExec
@@ -84,6 +86,7 @@ type App struct {
 	tail     []store.Record
 	srv      *http.Server
 	listenOn string
+	listenAd string // requested listen address of the running listener
 	listenEr string
 	logURL   string
 	addrs    []server.Addr
@@ -137,8 +140,12 @@ func NewApp(o Options) (*App, error) {
 	if err := os.MkdirAll(a.DataDir, 0o755); err != nil {
 		return nil, fmt.Errorf("datamap %s: %w", a.DataDir, err)
 	}
+	if a.lock, err = acquireLock(a.DataDir); err != nil {
+		return nil, err
+	}
 	a.Store, err = store.OpenServer(a.DataDir, cfg.ServerID)
 	if err != nil {
+		a.lock.release()
 		return nil, fmt.Errorf("opslag openen: %w", err)
 	}
 	if sk, tb := a.Store.Recovered(); sk > 0 || tb > 0 {
@@ -150,6 +157,10 @@ func NewApp(o Options) (*App, error) {
 		a.Log.Add(KindError, "spelers.ini: %v", err)
 	}
 	a.dir = d
+	if n := d.TeamNames; (n[stats.TeamA] != "" && n[stats.TeamA] != cfg.Team1) || (n[stats.TeamB] != "" && n[stats.TeamB] != cfg.Team2) {
+		a.Log.Add(KindInfo, "Teamnamen komen uit %s (Team1 = team A, Team2 = team B): %s / %s; die in spelers.ini worden genegeerd.",
+			config.FileName, cfg.Team1, cfg.Team2)
+	}
 	a.exec = &swapExec{app: a}
 	a.Ctrl = control.New(a.exec)
 	a.applyConfigLocked()
@@ -202,8 +213,16 @@ func (a *App) UpdateConfig(f func(c *config.Config) error) error {
 	}
 	c := a.cfg
 	err := c.Save(a.CfgPath)
+	oldURL := a.logURL
 	a.applyConfigLocked()
-	restart := old.Role != c.Role || old.ListenPort != c.ListenPort || old.Secret != c.Secret
+	if old.Team1 != c.Team1 || old.Team2 != c.Team2 {
+		a.dirVer++ // team names come from the ini: rebuild the stats
+	}
+	restart := old.Role != c.Role || old.Secret != c.Secret || old.ListenPort != c.ListenPort ||
+		(a.srv != nil && a.listenAddrLocked() != a.listenAd)
+	// The server must post to the new URL / is reached via a new address or password.
+	resend := c.Role == config.RoleStats && a.logURL != "" && (a.logURL != oldURL || old.Role != c.Role ||
+		old.Server != c.Server || old.Port != c.Port || old.Password != c.Password || restart)
 	demo, demoOn := old.Demo != c.Demo, c.Demo
 	a.mu.Unlock()
 	if demo {
@@ -213,7 +232,27 @@ func (a *App) UpdateConfig(f func(c *config.Config) error) error {
 		a.StopListener()
 		a.StartListener()
 	}
+	if resend && !a.opts.NoLogSetup {
+		a.Log.Add(KindInfo, "Instellingen gewijzigd: logsetup wordt opnieuw gestuurd.")
+		go a.SendLogSetup(a.ctx) // never blocks the UI
+	}
 	return err
+}
+
+// listenAddrLocked is the address for the HTTP listener: loopback only when
+// the log URL points to this pc (no Windows firewall question), else all
+// network cards. Caller holds a.mu.
+func (a *App) listenAddrLocked() string {
+	if a.opts.ListenAddr != "" {
+		return a.opts.ListenAddr
+	}
+	port := strconv.Itoa(a.cfg.ListenPort)
+	if u, err := url.Parse(a.logURL); err == nil && a.logURL != "" {
+		if ip := net.ParseIP(u.Hostname()); ip != nil && ip.IsLoopback() {
+			return net.JoinHostPort("127.0.0.1", port)
+		}
+	}
+	return ":" + port
 }
 
 // Start starts the listener (role stats) and, in the background, imports the
@@ -243,10 +282,8 @@ func (a *App) StartListener() {
 	if a.srv != nil || a.cfg.Role != config.RoleStats {
 		return
 	}
-	addr := a.opts.ListenAddr
-	if addr == "" {
-		addr = ":" + strconv.Itoa(a.cfg.ListenPort)
-	}
+	addr := a.listenAddrLocked()
+	a.listenAd = addr
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		a.listenEr = err.Error()
@@ -268,7 +305,11 @@ func (a *App) StartListener() {
 			a.Log.Add(KindError, "Logontvanger gestopt: %v", err)
 		}
 	}()
-	a.Log.Add(KindInfo, "Logontvanger luistert op %s.", a.listenOn)
+	where := "alle netwerkkaarten"
+	if strings.HasPrefix(addr, "127.0.0.1:") {
+		where = "alleen deze pc"
+	}
+	a.Log.Add(KindInfo, "Logontvanger luistert op %s (%s).", a.listenOn, where)
 }
 
 // StopListener stops the HTTP log receiver.
@@ -277,6 +318,7 @@ func (a *App) StopListener() {
 	srv := a.srv
 	a.srv = nil
 	a.listenOn = ""
+	a.listenAd = ""
 	a.mu.Unlock()
 	if srv != nil {
 		_ = srv.Close()
@@ -329,22 +371,62 @@ func (a *App) SendLogSetup(ctx context.Context) {
 	a.Log.Add(KindInfo, "Logsetup verstuurd: %s", url)
 }
 
-// Players returns the player directory (spelers.ini).
+// Players returns the player directory (spelers.ini) with the team names
+// of the ini (see dirLocked).
 func (a *App) Players() stats.PlayerDirectory {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.dir
+	return a.dirLocked()
 }
 
-// UpdatePlayers changes spelers.ini and saves it.
+// dirLocked is a.dir with the team names from lielo-cs2.ini: Team1 = team A
+// (starts CT, like the .bat's rules), Team2 = team B. The ini is the only
+// source; spelers.ini gets a copy when it is saved. Caller holds a.mu.
+func (a *App) dirLocked() stats.PlayerDirectory {
+	d := copyDir(a.dir)
+	d.TeamNames[stats.TeamA] = a.cfg.Team1
+	d.TeamNames[stats.TeamB] = a.cfg.Team2
+	return d
+}
+
+// UpdatePlayers changes spelers.ini and saves it. Team names are not changed
+// here (they come from the ini, see SetTeamName).
 func (a *App) UpdatePlayers(f func(d *stats.PlayerDirectory)) error {
 	a.mu.Lock()
 	d := copyDir(a.dir)
 	f(&d)
 	a.dir = d
 	a.dirVer++
+	save := a.dirLocked()
 	a.mu.Unlock()
-	return stats.SavePlayersINI(a.PlayersPath(), d)
+	return stats.SavePlayersINI(a.PlayersPath(), save)
+}
+
+// SetTeamName changes Team1 (team A) or Team2 (team B) in lielo-cs2.ini.
+func (a *App) SetTeamName(t stats.TeamID, name string) error {
+	name = config.CleanTeamName(name)
+	if name == "" {
+		if t == stats.TeamA {
+			name = config.DefaultTeam1
+		} else {
+			name = config.DefaultTeam2
+		}
+	}
+	err := a.UpdateConfig(func(c *config.Config) error {
+		if t == stats.TeamA {
+			c.Team1 = name
+		} else {
+			c.Team2 = name
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	a.mu.Lock()
+	save := a.dirLocked()
+	a.mu.Unlock()
+	return stats.SavePlayersINI(a.PlayersPath(), save)
 }
 
 func copyDir(d stats.PlayerDirectory) stats.PlayerDirectory {
@@ -365,7 +447,7 @@ func (a *App) Rebuild(force bool) (*stats.Model, bool) {
 	defer a.buildMu.Unlock()
 	v := a.Store.Version()
 	a.mu.Lock()
-	dv, dir, cur := a.dirVer, a.dir, a.model
+	dv, dir, cur := a.dirVer, a.dirLocked(), a.model
 	a.mu.Unlock()
 	if !force && a.built && v == a.builtVer && dv == a.builtDir {
 		return cur, false
@@ -423,6 +505,7 @@ func (a *App) Close() {
 	a.StopListener()
 	a.exec.close()
 	_ = a.Store.Close()
+	a.lock.release()
 }
 
 // swapExec is the control.Executor; the RCON client can be replaced when the

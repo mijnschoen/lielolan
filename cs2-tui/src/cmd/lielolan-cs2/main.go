@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"flag"
 	"fmt"
@@ -49,9 +50,13 @@ func run(args []string) int {
 	if *printStats {
 		o.NoServerLogs, o.NoLogSetup = true, true
 	}
+	tui := !*printStats && !*headless
 	app, err := ui.NewApp(o)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Fout:", err)
+		if tui {
+			waitEnter()
+		}
 		return 1
 	}
 	defer app.Close()
@@ -79,8 +84,21 @@ func run(args []string) int {
 	app.Start()
 	if _, err := tea.NewProgram(ui.NewModel(app)).Run(); err != nil {
 		fmt.Fprintln(os.Stderr, "Fout:", err)
+		waitEnter()
 		return 1
 	}
 	fmt.Println("LieLoLan CS2 gestopt. De CS2-server (als die draait) blijft draaien.")
 	return 0
+}
+
+// waitEnter keeps the window open after a start error, so the message stays
+// readable when the exe was started with a double click (Explorer closes the
+// console as soon as the process ends). Only when stdin is a console.
+func waitEnter() {
+	st, err := os.Stdin.Stat()
+	if err != nil || st.Mode()&os.ModeCharDevice == 0 {
+		return
+	}
+	fmt.Fprint(os.Stderr, "Druk op Enter om af te sluiten.")
+	bufio.NewReader(os.Stdin).ReadString('\n')
 }

@@ -35,6 +35,51 @@ var (
 	stKeyHint = lipgloss.NewStyle().Foreground(colGrey)
 )
 
+// TabShort are the short tab labels for a narrow window (same order as TabNames).
+var TabShort = []string{"Bedien", "Live", "Stats", "Spelers", "Instel", "Log", "Stem"}
+
+// tabBar renders the title and the tabs in the widest form that fits in
+// m.width (full labels ~104 columns; short labels for the other tabs, <= 84;
+// the same without the title, <= 77; only the active tab with its name).
+func (m *Model) tabBar() string {
+	build := func(title string, names []string, onlyActive bool) string {
+		var b strings.Builder
+		if title != "" {
+			b.WriteString(stTitle.Render(title))
+		}
+		for i := range TabNames {
+			t := fmt.Sprintf("F%d", i+1)
+			switch {
+			case i == m.tab:
+				t += " " + TabNames[i] // the active tab always has its full name
+			case !onlyActive:
+				t += " " + names[i]
+			}
+			if i == m.tab {
+				b.WriteString(stTabOn.Render(t))
+			} else {
+				b.WriteString(stTabOff.Render(t))
+			}
+		}
+		return b.String()
+	}
+	cands := []string{
+		build("LieLoLan CS2", TabNames, false),
+		build("LieLoLan CS2", TabShort, false),
+		build("", TabShort, false),
+		build("", TabNames, true),
+	}
+	if m.width <= 0 {
+		return cands[0]
+	}
+	for _, c := range cands {
+		if lipgloss.Width(c) <= m.width {
+			return c
+		}
+	}
+	return cands[len(cands)-1]
+}
+
 // View renders the screen.
 func (m *Model) View() tea.View {
 	v := tea.NewView(m.render())
@@ -44,17 +89,7 @@ func (m *Model) View() tea.View {
 }
 
 func (m *Model) render() string {
-	var tabs []string
-	tabs = append(tabs, stTitle.Render("LieLoLan CS2"))
-	for i, n := range TabNames {
-		t := fmt.Sprintf("F%d %s", i+1, n)
-		if i == m.tab {
-			tabs = append(tabs, stTabOn.Render(t))
-		} else {
-			tabs = append(tabs, stTabOff.Render(t))
-		}
-	}
-	header := strings.Join(tabs, "")
+	header := m.tabBar()
 
 	bodyH := max(5, m.height-5)
 	var body []string
@@ -204,7 +239,7 @@ func (m *Model) controlLines(h int) []string {
 		left = append(append(left, col1...), col2...)
 	}
 	cfg := m.app.Config()
-	left = append(left, "", stDim.Render(fmt.Sprintf(" Server %s:%d   teams: %s / %s   rol: %s", cfg.Server, cfg.Port, cfg.Team1, cfg.Team2, cfg.Role)))
+	left = append(left, "", stDim.Render(fmt.Sprintf(" Server %s:%d   teams: A %s / B %s   rol: %s", cfg.Server, cfg.Port, cfg.Team1, cfg.Team2, cfg.Role)))
 	if r, x := m.app.Ctrl.LastRules(); r != "" {
 		extra := ""
 		if x != "" {

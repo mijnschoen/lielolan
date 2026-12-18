@@ -708,14 +708,13 @@ func (m *Model) playersKey(s string) tea.Cmd {
 			t = stats.TeamB
 		}
 		cur := m.app.Players().TeamNames[t]
-		m.input("Naam van team "+string(t)+" (leeg = \"Team "+string(t)+"\")", cur, func(v string) tea.Cmd {
-			m.savePlayers(func(d *stats.PlayerDirectory) {
-				if v == "" {
-					delete(d.TeamNames, t)
-				} else {
-					d.TeamNames[t] = v
-				}
-			})
+		key := map[stats.TeamID]string{stats.TeamA: "Team1", stats.TeamB: "Team2"}[t]
+		m.input("Naam van team "+string(t)+" (= "+key+" in "+config.FileName+"; leeg = \"Team "+string(t)+"\")", cur, func(v string) tea.Cmd {
+			if err := m.app.SetTeamName(t, v); err != nil {
+				m.flash = "Niet opgeslagen: " + err.Error()
+			} else {
+				m.flash = "Teamnaam opgeslagen in " + config.FileName + "."
+			}
 			return nil
 		})
 	}
@@ -731,8 +730,8 @@ var settingFields = []settingField{
 	{"Server", "Server (IP)", "IP-adres of naam van de CS2-server; 127.0.0.1 = deze pc"},
 	{"Port", "Poort", "RCON-/gamepoort, standaard 27015"},
 	{"Password", "RCON-wachtwoord", "zelfde als bij de server (+rcon_password)"},
-	{"Team1", "Team 1 (begint CT)", "naam in de wedstrijdregels"},
-	{"Team2", "Team 2 (begint T)", "naam in de wedstrijdregels"},
+	{"Team1", "Team 1 / A (begint CT)", "naam in de wedstrijdregels, op Live en in de statistieken"},
+	{"Team2", "Team 2 / B (begint T)", "naam in de wedstrijdregels, op Live en in de statistieken"},
 	{"Role", "Rol", "stats = statistiek-pc (luistert naar de logs), bediening = alleen RCON"},
 	{"ListenPort", "Luisterpoort", "poort van de logontvanger, standaard 27080"},
 	{"ListenHost", "Adres in log-URL", "leeg = automatisch"},
