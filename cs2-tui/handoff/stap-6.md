@@ -51,3 +51,59 @@ Overal: **Tab / Shift+Tab** of **F1–F6** = scherm wisselen, **E** = exporteren
 - Stap 8: kopiëren naar klembord (`export.Summary`) ontbreekt bewust; de export-knop (E) werkt al.
 - Logbestanden worden alleen bij de start en met [I] in het Log-scherm ingelezen (geen periodieke herimport).
 - Bij een lange wissel kan de gebruiker andere acties starten; control weigert een tweede wissel met `ErrBusy` (melding in het Log).
+
+## Controle  (18-12-2026, controle-agent stap 6 + mijlpaal A)
+Gecontroleerd op commit `1f345dc`. `./build.sh all` slaagt (vet, tests, `lielolan-cs2.exe` 9,9 MB, linux-build); `go test -race -count=1 ./...` groen (ui 9,6 s, geen races).
+
+**Oordeel: 0 blokkerend, 3 moet, 7 mag.** Stap 6 en mijlpaal A zijn in orde; de moet-punten kunnen in stap 7/8 mee.
+
+Goed bevonden:
+- Alle menufuncties van de .bat (H F I V 1–8 O W P U R S B A C Q) zitten in Bediening en roepen de juiste `control`/`server`-functies aan; [5] fun → map, [7] 4–8 spelers → map, [8] Workshop-lijst, [O] oneven, R/H met bevestiging. Extra: L (logsetup), E (export).
+- Niets blokkeert de UI: RCON-acties, export, [I]-import en `Rebuild` lopen in `tea.Cmd`'s; startimport en logsetup in een goroutine; `RCONStatus` via atomic `Connected()`. Het model wordt alleen in `Update` gewijzigd (de Cmd-closures lezen alleen `m.app`, dat nooit verandert). Synchroon in `Update` blijven alleen kleine dingen: ini/spelers.ini schrijven, `LANAddrs`, listener herstarten.
+- Startvolgorde: ini (ontbreekt → standaard + direct geschreven, wachtwoord `lielo####` en geheim willekeurig), datamap, store, ingest, spelers.ini, RCON; `Start()`: listener, daarna op de achtergrond `ImportDir(LogDir)` en de logsetup. Rol bediening: geen listener, geen logsetup (log-URL leeg, dus ook geen `logaddress_delall_http` bij een moduswissel).
+- Foutafhandeling (met de echte binary bekeken): server onbereikbaar → "Logsetup niet verstuurd (server niet bereikbaar?) …"; poort bezet → "Logontvanger kan niet starten op :27580 …", de tool draait verder; kapotte ini (`Port=abc`, `ListenPort=99999`, `Role=raar`, rommelregels) → waarschuwing per regel, standaardwaarden, bestand wordt niet overschreven; ontbrekende ini → aangemaakt met CRLF.
+- Live/Statistieken komen rechtstreeks uit `stats` (`LiveView`, `PlayerTable`, scopes); scorebord en weekendtabel kloppen met de gouden totalen (zie e2e).
+- lielo-cs2.ini: zelfde `Sleutel=Waarde`, CRLF, onbekende regels blijven staan; de .bat leest alle sleutels in en schrijft ze ook terug (extra sleutels gaan niet verloren). spelers.ini wordt alleen door de tool gebruikt en atomisch geschreven.
+- Paden naast de exe via `os.Executable` + `EvalSymlinks`; datamap relatief aan de map van de ini.
+
+Bevindingen:
+1. **moet** – Na het wijzigen van Luisterpoort, Geheim, Adres in log-URL, Server of Rol (naar stats) in Instellingen wordt de logsetup niet opnieuw gestuurd. De listener verhuist wel, maar de server blijft naar de oude URL posten: de stats stoppen stil tot iemand L drukt of van modus wisselt. Stuur bij die velden automatisch `SendLogSetup` in een `tea.Cmd` (of minstens een flash "Druk L om de server de nieuwe log-URL te geven").
+2. **moet** – Geen bescherming tegen twee instanties op dezelfde datamap (bijv. twee keer dubbelklikken). De tweede krijgt "poort bezet" maar opent dezelfde `events.jsonl`, importeert de lokale logbestanden en kan met [I] regels die de eerste intussen via HTTP opsloeg nog eens wegschrijven (zijn ontdubbelingsindex is van het moment van openen) → dubbele kills. Voorstel: een lockbestand in de datamap (exclusief openen; op Windows blijft het vergrendeld zolang het proces leeft) en bij een tweede instantie een duidelijke melding ("De tool draait al") + stoppen of alleen-lezen.
+3. **moet** – Teamnamen: Instellingen (Team1/Team2 in lielo-cs2.ini, gebruikt in de wedstrijdregels en de statusregel "teams: Oude Rotten / Jonge Honden") en het scorebord/de statistieken (TeamNames uit spelers.ini, toets 1/2 in Spelers) zijn twee losse bronnen. In de e2e met Team1="Oude Rotten" toonde Live "Team A 3 - 1 Team B". Gebruik Team1/Team2 als standaard voor team A/B zolang spelers.ini geen naam heeft (Team1 begint CT = team A, zoals in de fixture), of maak er één instelling van.
+4. **mag** – De listener bindt altijd op alle interfaces. Op de host (log-URL `127.0.0.1`) is dat niet nodig en geeft Windows bij de eerste start toch de firewallvraag. Bind op `127.0.0.1:<poort>` als de log-URL-host loopback is.
+5. **mag** – Bij "poort bezet" geen hint dat de tool waarschijnlijk al draait; de tool stuurt dan toch zijn logsetup (dezelfde URL, dus meestal onschuldig). Ook toont de log `[::]:27580`; netter: "poort 27580 (alle netwerkkaarten)".
+6. **mag** – Start de exe vanuit Verkenner en faalt `NewApp` (bijv. datamap niet schrijfbaar), dan sluit het consolevenster direct na "Fout: …". Wacht op Enter als stdin een console is.
+7. **mag** – `View` past `m.stIdx` aan via `currentScope()` (wijziging buiten `Update`). In Bubble Tea v2 draait View in dezelfde goroutine, dus geen race, maar het hoort in `Update`.
+8. **mag** – De weekendtabel van `--print-stats` toont "B BOT Bert"; PLAN zegt bots buiten de spelerstotalen (instelbaar). Klopt met `PlayerTable`, maar overweeg bots daar weg te laten of apart te zetten.
+9. **mag** – Een POST met een fout geheim krijgt ook 200 (by design in ingest, niets opgeslagen). Prima, maar laat de statusbalk of het Log "POST met onbekend pad ontvangen" tonen; dat helpt bij een typfout in de log-URL.
+10. **mag** – Windows niet gezien (zoals de bouwagent al meldt): kaders/kleuren in conhost, F-toetsen, Shift+Tab, plakken, [H]/[F]. `·`/`–` staan in Consolas en Lucida Console. Test thuis met `fakercon` (zie hieronder).
+
+### Mijlpaal A e2e
+Nieuw ontwikkelhulpmiddel `cs2-tui/src/cmd/fakercon` (nep-CS2-RCON op vaste poort; gedrag als `rcontest`: leeg type-0-pakket vóór het auth-antwoord, id -1 bij fout wachtwoord; elk commando naar stdout als `CMD ...`; `-status bestand` wordt per `status` opnieuw gelezen; `-drop changelevel` sluit de verbinding zoals bij het laden van een map; `-host 0.0.0.0` voor een andere pc). Thuis: `go run ./cmd/fakercon -port 27015 -password <uit lielo-cs2.ini>`.
+
+Alles in een tijdelijke map (`$S` = scratch), binary `dist/lielolan-cs2-linux` van commit `1f345dc`:
+```
+printf 'Server=127.0.0.1\r\nPort=27515\r\nPassword=geheim99\r\nTeam1=Oude Rotten\r\nTeam2=Jonge Honden\r\nListenPort=27580\r\nListenHost=127.0.0.1\r\nSecret=e2etest\r\n' > $S/lielo-cs2.ini
+fakercon -port 27515 -password geheim99 > fakercon.out &
+lielolan-cs2-linux --headless --interval 1s --config $S/lielo-cs2.ini > run1.out &
+# match1.http.txt gesplitst op '--- POST ---' in body0..2 (22, 79, 121 regels), twee rondes:
+for r in 1 2; do for i in 0 1 2; do curl -X POST --data-binary @body$i.txt http://127.0.0.1:27580/log/e2etest; done; done   # 6x 200
+curl -X POST --data-binary @body0.txt http://127.0.0.1:27580/log/fout                                                       # 200, niets opgeslagen
+wc -l lielolan-data/events.jsonl                       # 222
+kill -INT <tool>; lielolan-cs2-linux --headless --config ... --import $S/logs   # logs/ = kopie van match1.log
+#   "Logbestanden ingelezen uit .../logs: 0 nieuwe regel(s)."; events.jsonl 222; daarna de 3 bodies nog eens gepost: 222
+lielolan-cs2-linux --print-stats --config ... --import $S/logs              # 222, zelfde scorebord + weekendtabel
+```
+Resultaat (scorebord na de POSTs, identiek na herstart en `--print-stats`):
+```
+de_inferno  19-12 20:02  (laatste wedstrijd, afgelopen)
+Team A  3 - 1  Team B
+Rondes: 1:A 2:B | 3:A 4:A
+Martijn  5 1 1  112,3  60%  449  |  Henk   2 2 1  71,0 100% 284
+Klaas    2 4 0   50,0 100%  200  |  Piet   0 3 0  24,3 100%  97  |  BOT Bert 0 3 1 22,3 - 89
+```
+= de gouden totalen uit `logline/testdata/README.md` (Piet K 0 = 1 vijandkill − 1 teamkill; weekend: MVP Martijn/Henk/Klaas 1, TK Piet 1, gewonnen wedstrijden Martijn/Henk 1).
+- `events.jsonl`: **222** na 2× posten; **222** na herstart + `--import match1.log`; **222** na nog een keer posten. Ontdubbeling HTTP ↔ bestand werkt over een herstart heen.
+- nep-RCON ontving bij elke start: `log on; sv_logfile 1; mp_logdetail 3; logaddress_delall_http; logaddress_add_http "http://127.0.0.1:27580/log/e2etest"`.
+- Echte TUI in een pseudo-terminal (`script -qfec "stty cols 120 rows 40; lielolan-cs2-linux --config ..."`, toetsen Tab, F3, F1, W, Q via stdin): start, rendert Bediening (alle menuregels, statusregel "Server 127.0.0.1:27515 teams: Oude Rotten / Jonge Honden rol: stats", laatste meldingen), F-toetsen werken, W stuurde `mp_warmup_pausetimer 0; mp_warmup_end` naar de nep-RCON ("Warmup stoppen: klaar."), Q sluit netjes af ("LieLoLan CS2 gestopt ..."). Geen panic, exitcode 0.
+- Foutgevallen (zie boven): server onbereikbaar, poort bezet, kapotte en ontbrekende ini – geen crash, duidelijke meldingen.
