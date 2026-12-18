@@ -50,6 +50,14 @@ type Server struct {
 	conns    map[net.Conn]struct{}
 	wg       sync.WaitGroup
 	fixedID  *int32
+	status   string
+}
+
+// SetStatus vervangt het standaardantwoord op "status" (leeg = StatusText).
+func (s *Server) SetStatus(text string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.status = text
 }
 
 // SetReplyID laat de server alle commando-antwoorden met dit vaste id sturen
@@ -219,6 +227,9 @@ func (s *Server) next(cmd string) Reply {
 		return q[0]
 	}
 	if cmd == "status" {
+		if s.status != "" {
+			return Text(s.status)
+		}
 		return Text(StatusText)
 	}
 	if strings.HasPrefix(cmd, "echo ") {

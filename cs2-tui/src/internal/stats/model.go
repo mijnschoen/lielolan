@@ -183,6 +183,7 @@ type Match struct {
 	Day        time.Time
 	Manual     *Manual // set for StatusManual
 	Hidden     bool    // manual result superseded by a logged match
+	DupSuspect bool    // kill lines from file and live stream look doubled (see LEESMIJ)
 	rsBlocks   []logline.RoundStatsJSON
 	roundStart bool // a Round_Start was seen
 }
@@ -210,7 +211,10 @@ type Model struct {
 	Directory PlayerDirectory
 	Options   Options
 	Unparsed  int // LIELO_MANUAL lines that could not be read
-	byID      map[string]*Match
+	// NoStatsMode is ModeDeathmatch or ModeArmsRace when the last map was
+	// loaded in such a mode (from rcon/server_cvar lines or Game Over), else "".
+	NoStatsMode string
+	byID        map[string]*Match
 }
 
 // Options controls the derivation.
@@ -259,6 +263,17 @@ func (m *Model) Live() *Match {
 		return nil
 	}
 	return nil
+}
+
+// DupSuspects returns the IDs of the matches with a possible duplication.
+func (m *Model) DupSuspects() []string {
+	var out []string
+	for _, x := range m.Matches {
+		if x.DupSuspect {
+			out = append(out, x.ID)
+		}
+	}
+	return out
 }
 
 // PlayerName returns the display name of a player.

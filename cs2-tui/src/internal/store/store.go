@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -95,6 +96,12 @@ type Store struct {
 	path     string
 	serverID string
 	keys     map[string]float64 // key -> Ord
+	// Cross-source safety net (file vs HTTP, see crossMatch).
+	keyIdx   map[string]int32   // key -> index in recs (file/HTTP lines only)
+	byText   map[string][]int32 // normalised text -> indexes in recs (file/HTTP lines only)
+	claimed  map[int32]bool     // records already paired with a line of the other source
+	skipKeys map[string]bool    // keys of lines skipped as cross-source twins (this session)
+	crossSk  int                // lines skipped as cross-source twins (this session)
 	recs     []Record           // arrival order
 	sorted   []Record           // cache of recs sorted by (second, Seq); nil = stale
 	seq      int64
@@ -122,7 +129,8 @@ func OpenServer(dir, serverID string) (*Store, error) {
 		return nil, err
 	}
 	s := &Store{f: f, path: path, serverID: serverID, keys: map[string]float64{},
-		changed: make(chan struct{}), now: time.Now}
+		keyIdx: map[string]int32{}, byText: map[string][]int32{}, claimed: map[int32]bool{},
+		skipKeys: map[string]bool{}, changed: make(chan struct{}), now: time.Now}
 	if err := s.load(); err != nil {
 		f.Close()
 		return nil, err
@@ -160,6 +168,7 @@ func (s *Store) load() error {
 			}
 			s.keys[r.Key] = r.Ord
 			s.recs = append(s.recs, r)
+			s.indexLast()
 			if r.Seq > s.seq {
 				s.seq = r.Seq
 			}
@@ -214,10 +223,18 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 	}
 	keys := make([]string, len(lines))
 	secs := make([]int64, len(lines))
+	// Pass 1: lines whose key a line of the other source already has are
+	// exact twins; that stored line is paired (claimed) before the fuzzy
+	// pass below may use it.
+	newClaims := map[int32]bool{}
 	for i, l := range lines {
 		keys[i] = Key(s.serverID, l.Time, l.Text, l.N)
 		secs[i] = l.Time.Truncate(time.Second).Unix()
+		if idx, ok := s.keyIdx[keys[i]]; ok && crossSource(l.Source, s.recs[idx].Source) {
+			newClaims[idx] = true
+		}
 	}
+	var newSkips []string
 	// succ[i]: Ord of the next already stored line of the same second after i.
 	succ := make([]float64, len(lines))
 	cur := math.NaN()
@@ -248,6 +265,15 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 		}
 		if o, dup := batch[k]; dup {
 			prev = o
+			continue
+		}
+		if s.skipKeys[k] {
+			continue // skipped as a cross-source twin earlier in this session
+		}
+		if idx, ok := s.crossMatch(l, secs[i], newClaims); ok {
+			newClaims[idx] = true
+			newSkips = append(newSkips, k)
+			batch[k] = s.recs[idx].Ord
 			continue
 		}
 		seq++
@@ -289,7 +315,17 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 		buf.WriteByte('\n')
 		add = append(add, r)
 	}
+	commitSkips := func() {
+		for idx := range newClaims {
+			s.claimed[idx] = true
+		}
+		for _, k := range newSkips {
+			s.skipKeys[k] = true
+		}
+		s.crossSk += len(newSkips)
+	}
 	if len(add) == 0 {
+		commitSkips()
 		return 0, nil
 	}
 	if s.dirty {
@@ -306,16 +342,76 @@ func (s *Store) Append(lines []RawLine) (int, error) {
 		return 0, err
 	}
 	s.end += int64(buf.Len())
+	commitSkips()
 	for _, r := range add {
 		s.keys[r.Key] = r.Ord
+		s.recs = append(s.recs, r)
+		s.indexLast()
 	}
-	s.recs = append(s.recs, add...)
 	s.seq = seq
 	s.sorted = nil
 	s.version++
 	close(s.changed)
 	s.changed = make(chan struct{})
 	return len(add), nil
+}
+
+// CrossWindow is the safety net for file and HTTP lines of the same event
+// whose keys differ (e.g. the file has another second than the stream): a
+// line is skipped when the other source already has a line with the same
+// (normalised) text within this many seconds that is not paired yet.
+const CrossWindow = 2
+
+// NormText is the text used to compare file and HTTP lines: trailing white
+// space (also a CR of a CRLF file) is ignored.
+func NormText(t string) string { return strings.TrimRight(t, " \t\r\n") }
+
+func crossSource(a, b string) bool {
+	return (a == SourceFile && b == SourceHTTP) || (a == SourceHTTP && b == SourceFile)
+}
+
+// indexLast adds the last record of s.recs to the cross-source index.
+func (s *Store) indexLast() {
+	idx := int32(len(s.recs) - 1)
+	r := &s.recs[idx]
+	if r.Source != SourceFile && r.Source != SourceHTTP {
+		return
+	}
+	s.keyIdx[r.Key] = idx
+	t := NormText(r.Text)
+	s.byText[t] = append(s.byText[t], idx)
+}
+
+// crossMatch finds a stored, unpaired line of the other source with the same
+// normalised text within CrossWindow seconds (the nearest; ties: the oldest).
+// Pairing is one-to-one, so two real identical lines stay two.
+func (s *Store) crossMatch(l RawLine, sec int64, pending map[int32]bool) (int32, bool) {
+	if l.Source != SourceFile && l.Source != SourceHTTP {
+		return 0, false
+	}
+	best, bestD := int32(-1), int64(CrossWindow+1)
+	for _, idx := range s.byText[NormText(l.Text)] {
+		r := &s.recs[idx]
+		if !crossSource(l.Source, r.Source) || s.claimed[idx] || pending[idx] {
+			continue
+		}
+		d := r.Second().Unix() - sec
+		if d < 0 {
+			d = -d
+		}
+		if d < bestD {
+			best, bestD = idx, d
+		}
+	}
+	return best, best >= 0
+}
+
+// CrossSkipped returns how many lines were skipped in this session because
+// the other source (file/HTTP) already had them with another key.
+func (s *Store) CrossSkipped() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.crossSk
 }
 
 // All returns a copy of all records sorted by second and, within a second, by

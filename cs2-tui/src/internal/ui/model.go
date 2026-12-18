@@ -741,6 +741,7 @@ var settingFields = []settingField{
 	{"Secret", "Geheim", "geheim pad in de log-URL (letters en cijfers)"},
 	{"Demo", "Demo opnemen", "aan: tv_enable 1 bij de volgende wissel, tv_record bij Match_Start, tv_stoprecord bij Game Over (test thuis)"},
 	{"DataDir", "Datamap", "geldt na herstart van de tool"},
+	{"StartImport", "Logbestanden bij start", "aan: bij de start de serverlogs inlezen (gaten vullen; vangnet tegen dubbel tellen). Uit alleen als de thuistest verdubbeling liet zien"},
 }
 
 func fieldValue(c *config.Config, key string) string {
@@ -770,6 +771,11 @@ func fieldValue(c *config.Config, key string) string {
 		return "uit"
 	case "DataDir":
 		return c.DataDir
+	case "StartImport":
+		if c.StartImport {
+			return "aan"
+		}
+		return "uit"
 	}
 	return ""
 }
@@ -854,9 +860,28 @@ func (m *Model) settingsKey(s string) tea.Cmd {
 			})
 		case "Demo":
 			m.applySetting(func(c *config.Config) error { c.Demo = !c.Demo; return nil })
+		case "StartImport":
+			m.applySetting(func(c *config.Config) error { c.StartImport = !c.StartImport; return nil })
 		default:
 			m.input(f.label+" ("+f.help+")", fieldValue(m.app.Config(), f.key), func(v string) tea.Cmd {
-				m.applySetting(func(c *config.Config) error { return setField(c, f.key, v) })
+				flipped := false
+				m.applySetting(func(c *config.Config) error {
+					flipped = false
+					wasLocal := config.IsLocalServer(c.Server)
+					if err := setField(c, f.key, v); err != nil {
+						return err
+					}
+					// R3: a pc that points at another pc's server is a
+					// control pc unless the user chooses otherwise.
+					if f.key == "Server" && wasLocal && !config.IsLocalServer(c.Server) && c.Role == config.RoleStats {
+						c.Role, flipped = config.RoleControl, true
+					}
+					return nil
+				})
+				if flipped {
+					m.flash = "Opgeslagen. Rol op bediening gezet: de server draait niet op deze pc (alleen de statistiek-pc gebruikt rol stats)."
+					m.app.Log.Add(KindInfo, "%s", m.flash)
+				}
 				return nil
 			})
 		}

@@ -36,6 +36,10 @@ type Options struct {
 	NoServerLogs bool       // do not look for local CS2 log files at the start
 	NoLogSetup   bool       // do not send the log setup at the start
 	Clock        vote.Clock // vote timer clock (tests); nil = wall clock
+	// Log stream watchdog (R5); zero = defaults (15 s, 90 s, 2 min).
+	StreamCheck  time.Duration // how often the watchdog looks
+	StreamQuiet  time.Duration // silence after which the log setup is sent again
+	StreamResend time.Duration // at most one automatic resend per this period
 }
 
 // ResolveConfigPath picks the ini: explicit path, else the first existing of
@@ -105,12 +109,16 @@ type App struct {
 	liveOnce sync.Once
 	live     liveState // under mu
 	packages []vote.Option
+
+	startedAt  time.Time
+	lastResend time.Time // last automatic log setup (watchdog goroutine only)
+	dupWarned  map[string]bool
 }
 
 // NewApp loads the config, opens the store and prepares RCON. It does not
 // start the listener or contact the server (see Start).
 func NewApp(o Options) (*App, error) {
-	a := &App{opts: o, Log: NewLogBuffer(400), cache: stats.NewCache()}
+	a := &App{opts: o, Log: NewLogBuffer(400), cache: stats.NewCache(), startedAt: time.Now(), dupWarned: map[string]bool{}}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	a.CfgPath = ResolveConfigPath(o)
 	cfg, err := config.Load(a.CfgPath)
@@ -266,7 +274,11 @@ func (a *App) Start() {
 		return
 	}
 	go func() {
-		if !a.opts.NoServerLogs {
+		switch {
+		case a.opts.NoServerLogs:
+		case !cfg.StartImport:
+			a.Log.Add(KindInfo, "Logbestanden bij de start: uit (Instellingen). Inlezen kan met I in het Log.")
+		default:
 			a.ImportServerLogs()
 		}
 		if !a.opts.NoLogSetup {
@@ -348,7 +360,11 @@ func (a *App) ImportServerLogs() {
 
 // ImportDir imports all .log files in dir (one stream; never per file).
 func (a *App) ImportDir(dir string) (int, error) {
+	sk := a.Store.CrossSkipped()
 	n, err := a.In.ImportDir(dir)
+	if d := a.Store.CrossSkipped() - sk; d > 0 {
+		a.Log.Add(KindInfo, "Vangnet: %d regel(s) uit de logbestanden overgeslagen; de live-stroom had ze al (met een andere seconde of witruimte).", d)
+	}
 	if err != nil {
 		a.Log.Add(KindError, "Logbestanden inlezen (%s): %v", dir, err)
 		return n, err
@@ -463,6 +479,12 @@ func (a *App) Rebuild(force bool) (*stats.Model, bool) {
 	a.model, a.tail = m, tail
 	a.mu.Unlock()
 	a.builtVer, a.builtDir, a.built = v, dv, true
+	for _, id := range m.DupSuspects() {
+		if !a.dupWarned[id] {
+			a.dupWarned[id] = true
+			a.Log.Add(KindError, "Wedstrijd %s: mogelijke verdubbeling (dezelfde kills uit logbestand én live-stroom), zie LEESMIJ.", id)
+		}
+	}
 	return m, true
 }
 

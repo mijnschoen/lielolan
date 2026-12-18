@@ -176,6 +176,9 @@ func (m *Model) statusBar() string {
 		logText = "Logontvanger: FOUT (zie Log)"
 	}
 	parts := []string{rcText, logText, fmt.Sprintf("Opgeslagen: %d regels", a.Store.Len())}
+	if m.sm != nil && len(m.sm.DupSuspects()) > 0 {
+		parts = append(parts, "LET OP: mogelijke verdubbeling (zie Log/LEESMIJ)")
+	}
 	if b := a.Busy(); b > 0 {
 		parts = append(parts, fmt.Sprintf("Bezig: %d", b))
 	}
@@ -278,17 +281,29 @@ func (m *Model) liveLines() []string {
 		return []string{"Statistieken worden geladen ..."}
 	}
 	lines := BoardLines(m.sm)
-	out := make([]string, len(lines))
+	var hint []string
+	if m.sm.Live() == nil {
+		hint = m.noStatsHint()
+	}
+	var out []string
+	for _, h := range hint {
+		out = append(out, stErr.Render(h))
+	}
+	if len(hint) > 0 {
+		out = append(out, "")
+	}
+	base := len(out)
+	out = append(out, make([]string, len(lines))...)
 	for i, l := range lines {
 		switch {
 		case i == 0 || strings.HasPrefix(l, "Team "):
-			out[i] = stHead.Render(l)
+			out[base+i] = stHead.Render(l)
 		case i == 1:
-			out[i] = stAccent.Render(l)
+			out[base+i] = stAccent.Render(l)
 		case l == boardHeader:
-			out[i] = stDim.Render(l)
+			out[base+i] = stDim.Render(l)
 		default:
-			out[i] = l
+			out[base+i] = l
 		}
 	}
 	return out
@@ -311,9 +326,12 @@ func (m *Model) statsLines() []string {
 		what = "teams"
 	}
 	lines := []string{strings.Join(kinds, " ") + "   " + stDim.Render("("+what+")")}
+	if mode := m.noStatsMode(); mode != "" {
+		lines = append(lines, stErr.Render(mode+": hier komen geen statistieken van (alleen rondes met een winnaar tellen)."))
+	}
 	sc, ok := m.currentScope()
 	if !ok {
-		return append(lines, "", "Nog niets in deze soort.", "", m.exportLine())
+		return append(lines, "", "Nog niets in deze soort.", "", m.exportLine(), stDim.Render(noStatsNote))
 	}
 	n := len(m.scopes())
 	lines = append(lines, stHead.Render(fmt.Sprintf("%s  (%d/%d)", m.sm.Label(sc), m.stIdx+1, n)), "")
@@ -324,8 +342,36 @@ func (m *Model) statsLines() []string {
 		}
 		lines = append(lines, l)
 	}
-	lines = append(lines, "", m.exportLine(), stDim.Render("K = kills min teamkills, RW = rondes gewonnen, WW = wedstrijden gewonnen, Util = utility-schade, Flits = geflitste vijanden"))
+	lines = append(lines, "", m.exportLine(), stDim.Render(noStatsNote), stDim.Render("K = kills min teamkills, RW = rondes gewonnen, WW = wedstrijden gewonnen, Util = utility-schade, Flits = geflitste vijanden"))
 	return lines
+}
+
+const noStatsNote = "Geen statistieken bij Deathmatch, Arms Race en Workshop-aim; comp telt pas na W (warmup stoppen) / Match_Start."
+
+// noStatsMode is "Deathmatch" or "Arms Race" when the current mode gives no
+// match stats (from the log, else from the tool's own last switch).
+func (m *Model) noStatsMode() string {
+	if m.sm != nil && m.sm.NoStatsMode != "" {
+		return m.sm.NoStatsMode
+	}
+	if o, known := m.app.Current(); known {
+		switch o.ModeKey {
+		case presets.ModeDeathmatch.Key:
+			return stats.ModeDeathmatch
+		case presets.ModeArmsRace.Key:
+			return stats.ModeArmsRace
+		}
+	}
+	return ""
+}
+
+// noStatsHint explains on Live why there is no running match.
+func (m *Model) noStatsHint() []string {
+	if mode := m.noStatsMode(); mode != "" {
+		return []string{mode + ": geen wedstrijdstatistiek (geen rondes met een winnaar).",
+			"Alleen comp, wingman, retakes, fun-rondes en casual tellen."}
+	}
+	return []string{"Geen lopende wedstrijd. Rondes tellen pas na Match_Start: bij comp eerst W (warmup stoppen)."}
 }
 
 // exportLine shows the export and copy keys on the Statistieken screen.
@@ -408,7 +454,11 @@ func (m *Model) settingsLines() []string {
 	if url == "" {
 		url = "(geen)"
 	}
-	lines = append(lines, "",
+	roleLine := stDim.Render("Rol: alleen de pc waar de server draait (of de ene statistiek-pc) gebruikt stats; elke andere pc: bediening.")
+	if cfg.Role == config.RoleStats && !config.IsLocalServer(cfg.Server) {
+		roleLine = stErr.Render("Let op: rol stats met een server op een andere pc. Deze pc neemt dan de logstroom over (de host krijgt niets meer). Alleen zo laten als dit de enige statistiek-pc is.")
+	}
+	lines = append(lines, "", roleLine, "",
 		"Logontvanger:  "+listen,
 		"Log-URL:       "+url,
 		"Datamap:       "+m.app.DataDir,

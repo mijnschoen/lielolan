@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -40,6 +41,27 @@ type builder struct {
 	series   []manualAt
 	cancels  map[string]bool
 	lastTime time.Time
+
+	src      string // source of the current line (file/http)
+	curText  string // normalised text of the current line
+	ffa      bool   // mp_teammates_are_enemies is on (from server_cvar / rcon lines)
+	gameType int    // last game_type/game_mode seen in an rcon line (-1 = unknown)
+	gameMode int
+	// duplicate diagnosis per match (R1b)
+	killSrc    map[string]uint8 // normalised kill text -> source bits
+	roundDeath map[PlayerID]int // deaths by kill lines in the current round
+	roundSrc   uint8            // source bits of the kill lines in the current round
+	dupRounds  int              // rounds with kills from both sources and a double death
+}
+
+func srcBit(src string) uint8 {
+	switch src {
+	case store.SourceFile:
+		return 1
+	case store.SourceHTTP:
+		return 2
+	}
+	return 0
 }
 
 // Build derives the model from all stored lines. The lines must be in store
@@ -119,12 +141,16 @@ func BuildCached(lines []store.Record, dir PlayerDirectory, opts Options, c *Cac
 		hp:       map[PlayerID]int{},
 		lastTeam: map[PlayerID]TeamID{},
 		cancels:  map[string]bool{},
+		gameType: -1,
+		gameMode: -1,
 	}
 	evs := parseAll(lines, c)
 	for i := range lines {
+		b.src = lines[i].Source
 		b.line(lines[i].Time, lines[i].Text, evs[i])
 	}
 	if b.cur != nil {
+		b.closeRoundDiag()
 		b.cur.Status = StatusLive
 		b.cur.End = b.lastTime
 		b.finalize(b.cur)
@@ -156,6 +182,10 @@ func (b *builder) line(t time.Time, text string, ev logline.Event) {
 		return
 	}
 	b.lastTime = t
+	b.curText = store.NormText(text)
+	if strings.HasPrefix(text, "rcon from ") {
+		b.rconLine(text)
+	}
 	if _, ok := ev.(logline.JSONFragment); ok {
 		if rs, ok := b.asm.Feed(logline.Line{Time: t, Text: text, Event: ev}); ok && b.cur != nil {
 			b.cur.rsBlocks = append(b.cur.rsBlocks, rs)
@@ -172,16 +202,36 @@ func (b *builder) event(t time.Time, ev logline.Event) {
 		b.mapName = e.Map
 		b.phase = phaseWarmup
 		b.side = map[PlayerID]logline.Side{}
+		b.m.NoStatsMode = noStatsMode(b.gameType, b.gameMode, e.Map)
+	case logline.ServerCvar:
+		switch e.Name {
+		case "mp_teammates_are_enemies":
+			b.ffa = e.Value != "0" && e.Value != ""
+		case "game_type":
+			b.gameType, _ = strconv.Atoi(e.Value)
+		case "game_mode":
+			b.gameMode, _ = strconv.Atoi(e.Value)
+		}
 	case logline.WorldTrigger:
 		b.world(t, e)
 	case logline.GameOver:
+		switch strings.ToLower(e.Mode) {
+		case "deathmatch":
+			b.m.NoStatsMode = ModeDeathmatch
+		case "gungameprogressive", "armsrace":
+			b.m.NoStatsMode = ModeArmsRace
+		}
 		if b.cur != nil {
 			if b.cur.Map == "" {
 				b.cur.Map = e.Map
 			}
 			b.endMatch(StatusCompleted, t)
 		}
-		b.phase = phaseWarmup
+		// Not phaseWarmup: if CS2 does not log a new Match_Start after the
+		// automatic restart (mp_match_end_restart), the next Round_Start
+		// starts the next match implicitly (R4). Warmup rounds before a real
+		// Match_Start end without a team win and are dropped (endMatch).
+		b.phase = phaseUnknown
 	case logline.TeamWin:
 		if r := b.round; r != nil && !r.Ended {
 			r.Ended, r.End = true, t
@@ -213,6 +263,7 @@ func (b *builder) event(t time.Time, ev logline.Event) {
 		if b.round == nil {
 			return
 		}
+		b.noteKill(v)
 		if v != "" {
 			b.pr(v, b.side[v]).Stats.Deaths++
 		}
@@ -220,11 +271,12 @@ func (b *builder) event(t time.Time, ev logline.Event) {
 			return
 		}
 		as, vs := b.side[a], b.side[v]
-		if v != "" && as == vs && playing(as) {
+		if v != "" && as == vs && playing(as) && !b.ffa {
 			st := &b.pr(a, as).Stats
 			st.TeamKills++
 			st.Kills--
 		} else if v != "" && playing(as) && playing(vs) {
+			// Enemy kill (with mp_teammates_are_enemies also the same side).
 			st := &b.pr(a, as).Stats
 			st.Kills++
 			st.EnemyKills++
@@ -249,17 +301,17 @@ func (b *builder) event(t time.Time, ev logline.Event) {
 			eff = 0
 		}
 		b.hp[v] = max(e.Health, 0)
-		if a != "" && a != v && enemies(b.side[a], b.side[v]) {
+		if a != "" && a != v && b.enemies(b.side[a], b.side[v]) {
 			b.pr(a, b.side[a]).Stats.Damage += eff
 		}
 	case logline.Assist:
 		a, v := b.ref(e.Assister), b.ref(e.Victim)
-		if b.round != nil && a != "" && v != "" && enemies(b.side[a], b.side[v]) {
+		if b.round != nil && a != "" && v != "" && b.enemies(b.side[a], b.side[v]) {
 			b.pr(a, b.side[a]).Stats.Assists++
 		}
 	case logline.FlashAssist:
 		a, v := b.ref(e.Assister), b.ref(e.Victim)
-		if b.round != nil && a != "" && v != "" && enemies(b.side[a], b.side[v]) {
+		if b.round != nil && a != "" && v != "" && b.enemies(b.side[a], b.side[v]) {
 			b.pr(a, b.side[a]).Stats.FlashAssists++
 		}
 	case logline.Suicide:
@@ -334,6 +386,7 @@ func (b *builder) startMatch(t time.Time, implicit bool) {
 	}
 	b.round = nil
 	b.phase = phaseLive
+	b.killSrc, b.roundDeath, b.roundSrc, b.dupRounds = map[string]uint8{}, nil, 0, 0
 	b.m.Matches = append(b.m.Matches, b.cur)
 }
 
@@ -347,6 +400,7 @@ func (b *builder) newRound(t time.Time) {
 	if n := len(m.Rounds); n > 0 {
 		num = m.Rounds[n-1].Number + 1
 	}
+	b.closeRoundDiag()
 	b.round = &Round{Number: num, Start: t, Players: map[PlayerID]*PlayerRound{}}
 	m.Rounds = append(m.Rounds, b.round)
 	clear(b.hp)
@@ -363,9 +417,10 @@ func (b *builder) endMatch(st MatchStatus, t time.Time) {
 	if m == nil {
 		return
 	}
+	b.closeRoundDiag()
 	b.cur, b.round = nil, nil
 	b.phase = phaseWarmup
-	if st == StatusAborted && !m.roundStart {
+	if st == StatusAborted && (!m.roundStart || (m.Implicit && !anyEnded(m.Rounds))) {
 		b.m.Matches = b.m.Matches[:len(b.m.Matches)-1]
 		return
 	}
@@ -373,12 +428,109 @@ func (b *builder) endMatch(st MatchStatus, t time.Time) {
 	if n := len(m.Rounds); n > 0 && !m.Rounds[n-1].Ended {
 		m.Rounds = m.Rounds[:n-1]
 	}
+	if st == StatusCompleted && len(m.Rounds) == 0 {
+		// No round ended with a team win (Deathmatch, Arms Race): nothing to
+		// count; keep it out of the totals instead of a 0-0 "match".
+		m.Status = StatusAborted
+	}
 	b.finalize(m)
+}
+
+// Modes without match stats (shown in Live/Statistieken).
+const (
+	ModeDeathmatch = "Deathmatch"
+	ModeArmsRace   = "Arms Race"
+)
+
+func noStatsMode(gameType, gameMode int, mapName string) string {
+	switch {
+	case gameType == 1 && gameMode == 2:
+		return ModeDeathmatch
+	case gameType == 1 && gameMode == 0, strings.HasPrefix(mapName, "ar_"):
+		return ModeArmsRace
+	}
+	return ""
+}
+
+var (
+	rconTeammates = regexp.MustCompile(`mp_teammates_are_enemies\s+"?(\d)`)
+	rconGameType  = regexp.MustCompile(`\bgame_type\s+"?(\d+)`)
+	rconGameMode  = regexp.MustCompile(`\bgame_mode\s+"?(\d+)`)
+)
+
+// rconLine reads mode settings from a logged rcon command (the tool and the
+// .bat send them; the last value in the command wins).
+func (b *builder) rconLine(text string) {
+	if m := rconTeammates.FindAllStringSubmatch(text, -1); m != nil {
+		b.ffa = m[len(m)-1][1] != "0"
+	}
+	if m := rconGameType.FindAllStringSubmatch(text, -1); m != nil {
+		b.gameType, _ = strconv.Atoi(m[len(m)-1][1])
+	}
+	if m := rconGameMode.FindAllStringSubmatch(text, -1); m != nil {
+		b.gameMode, _ = strconv.Atoi(m[len(m)-1][1])
+	}
+}
+
+// noteKill feeds the duplicate diagnosis (R1b): kill texts from both sources
+// in one match, or a victim killed twice in a round with kill lines from both
+// sources, mean that file and live stream were both counted.
+func (b *builder) noteKill(victim PlayerID) {
+	bit := srcBit(b.src)
+	if b.cur == nil || bit == 0 {
+		return
+	}
+	if b.killSrc == nil {
+		b.killSrc = map[string]uint8{}
+	}
+	b.killSrc[b.curText] |= bit
+	if b.roundDeath == nil {
+		b.roundDeath = map[PlayerID]int{}
+	}
+	if victim != "" {
+		b.roundDeath[victim]++
+	}
+	b.roundSrc |= bit
+}
+
+func (b *builder) closeRoundDiag() {
+	if b.roundSrc == 3 {
+		for _, n := range b.roundDeath {
+			if n > 1 {
+				b.dupRounds++
+				break
+			}
+		}
+	}
+	b.roundDeath, b.roundSrc = nil, 0
+	if m := b.cur; m != nil {
+		both := 0
+		for _, bits := range b.killSrc {
+			if bits == 3 {
+				both++
+			}
+		}
+		m.DupSuspect = both >= 2 || b.dupRounds > 0
+	}
+}
+
+func anyEnded(rs []*Round) bool {
+	for _, r := range rs {
+		if r.Ended {
+			return true
+		}
+	}
+	return false
 }
 
 func playing(s logline.Side) bool { return s == logline.SideCT || s == logline.SideT }
 
 func enemies(a, b logline.Side) bool { return playing(a) && playing(b) && a != b }
+
+// enemies also counts the same side when mp_teammates_are_enemies is on.
+func (b *builder) enemies(x, y logline.Side) bool {
+	return enemies(x, y) || (b.ffa && playing(x) && x == y)
+}
 
 // ref registers a player reference, updates its side and returns its ID
 // ("" for Console, world, chickens and other non-players).

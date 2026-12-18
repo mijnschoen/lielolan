@@ -52,12 +52,16 @@ type Config struct {
 	Demo       bool   // GOTV-demo's opnemen
 	DataDir    string // map voor events.jsonl e.d. (relatief = naast de exe)
 	ServerID   string // deel van de ontdubbelingssleutel
+	// StartImport: bij de start de lokale CS2-logbestanden inlezen (standaard
+	// aan; met het kruisbron-vangnet in store). Uit = nood-workaround als de
+	// thuistest verdubbeling laat zien; I in het Log blijft werken.
+	StartImport bool
 
 	lines []string // oorspronkelijke regels (voor behoud bij schrijven)
 }
 
 // Keys zijn de sleutels die deze tool beheert, in schrijfvolgorde.
-var Keys = []string{"Server", "Port", "Password", "Team1", "Team2", "Role", "ListenPort", "ListenHost", "Secret", "Demo", "DataDir", "ServerID"}
+var Keys = []string{"Server", "Port", "Password", "Team1", "Team2", "Role", "ListenPort", "ListenHost", "Secret", "Demo", "DataDir", "ServerID", "StartImport"}
 
 var reLine = regexp.MustCompile(`^\s*(\w+)\s*=\s*(.*)$`) // zelfde patroon als Get-Cfg in de .bat
 
@@ -66,6 +70,7 @@ func Default() *Config {
 	c := &Config{
 		Server: DefaultServer, Port: DefaultPort, Team1: DefaultTeam1, Team2: DefaultTeam2,
 		Role: RoleStats, ListenPort: DefaultListenPort, DataDir: DefaultDataDir, ServerID: DefaultServerID,
+		StartImport: true,
 	}
 	c.fillMissing()
 	return c
@@ -90,6 +95,7 @@ func Parse(text string) (*Config, error) {
 	c := &Config{
 		Server: DefaultServer, Port: DefaultPort, Team1: DefaultTeam1, Team2: DefaultTeam2,
 		Role: RoleStats, ListenPort: DefaultListenPort, DataDir: DefaultDataDir, ServerID: DefaultServerID,
+		StartImport: true,
 	}
 	text = strings.TrimPrefix(text, "\xef\xbb\xbf")
 	text = strings.ReplaceAll(text, "\r\n", "\n")
@@ -98,7 +104,7 @@ func Parse(text string) (*Config, error) {
 		c.lines = nil
 	}
 	var errs []error
-	roleSet := false
+	roleSet, statsKey := false, false
 	for i, l := range c.lines {
 		m := reLine.FindStringSubmatch(l)
 		if m == nil {
@@ -128,6 +134,7 @@ func Parse(text string) (*Config, error) {
 				bad()
 			}
 		case "stats": // "stats=uit" (PLAN.md) = alleen bediening
+			statsKey = true
 			if !roleSet {
 				if b, ok := parseBool(v); ok && !b {
 					c.Role = RoleControl
@@ -153,11 +160,23 @@ func Parse(text string) (*Config, error) {
 			if v != "" {
 				c.DataDir = v
 			}
+		case "startimport":
+			if b, ok := parseBool(v); ok {
+				c.StartImport = b
+			} else if v != "" {
+				bad()
+			}
 		case "serverid":
 			if v != "" {
 				c.ServerID = v
 			}
 		}
+	}
+	if !roleSet && !statsKey && !IsLocalServer(c.Server) {
+		// No role in the ini (e.g. written by the .bat): only the pc that runs
+		// the server is the stats pc by default. Elsewhere "stats" would take
+		// the log stream away from the host (review stap 9, R3).
+		c.Role = RoleControl
 	}
 	c.fillMissing()
 	return c, errors.Join(errs...)
@@ -177,15 +196,18 @@ func (c *Config) fillMissing() {
 
 // Values geeft de waarden zoals ze in het bestand komen.
 func (c *Config) Values() map[string]string {
-	demo := "uit"
-	if c.Demo {
-		demo = "aan"
+	onOff := func(b bool) string {
+		if b {
+			return "aan"
+		}
+		return "uit"
 	}
+	demo := onOff(c.Demo)
 	return map[string]string{
 		"Server": c.Server, "Port": strconv.Itoa(c.Port), "Password": c.Password,
 		"Team1": c.Team1, "Team2": c.Team2, "Role": c.Role,
 		"ListenPort": strconv.Itoa(c.ListenPort), "ListenHost": c.ListenHost, "Secret": c.Secret,
-		"Demo": demo, "DataDir": c.DataDir, "ServerID": c.ServerID,
+		"Demo": demo, "DataDir": c.DataDir, "ServerID": c.ServerID, "StartImport": onOff(c.StartImport),
 	}
 }
 
@@ -276,6 +298,40 @@ func (c *Config) LogURL(host string) string {
 // CleanTeamName haalt " en ; weg, zoals Set-Connection in de .bat.
 func CleanTeamName(s string) string {
 	return strings.TrimSpace(strings.NewReplacer(`"`, "", ";", "").Replace(s))
+}
+
+// localAddrs lists the IP addresses of this pc (replaceable in tests).
+var localAddrs = func() []net.IP {
+	as, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil
+	}
+	var out []net.IP
+	for _, a := range as {
+		if n, ok := a.(*net.IPNet); ok {
+			out = append(out, n.IP)
+		}
+	}
+	return out
+}
+
+// IsLocalServer reports whether host is this pc: 127.0.0.1, localhost or one
+// of its own (LAN) addresses.
+func IsLocalServer(host string) bool {
+	host = strings.TrimSpace(host)
+	if isLoopback(host) {
+		return true
+	}
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return false
+	}
+	for _, l := range localAddrs() {
+		if l.Equal(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 func isLoopback(h string) bool {

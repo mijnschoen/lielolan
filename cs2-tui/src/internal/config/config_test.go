@@ -1,6 +1,7 @@
 package config
 
 import (
+	"net"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -28,6 +29,9 @@ func TestLoadMissing(t *testing.T) {
 }
 
 func TestRoundTripBatIni(t *testing.T) {
+	old := localAddrs
+	localAddrs = func() []net.IP { return nil }
+	defer func() { localAddrs = old }()
 	path := filepath.Join(t.TempDir(), FileName)
 	os.WriteFile(path, []byte(batIni), 0o644)
 	c, err := Load(path)
@@ -45,7 +49,7 @@ func TestRoundTripBatIni(t *testing.T) {
 	}
 	raw, _ := os.ReadFile(path)
 	s := string(raw)
-	if !strings.HasPrefix(s, "Server=192.168.1.20\r\nPort=27016\r\nPassword=lielo4242\r\nTeam1=Boven\r\nTeam2=Kelder\r\nFoo=bar baz\r\nRole=stats\r\n") {
+	if !strings.HasPrefix(s, "Server=192.168.1.20\r\nPort=27016\r\nPassword=lielo4242\r\nTeam1=Boven\r\nTeam2=Kelder\r\nFoo=bar baz\r\nRole=bediening\r\n") { // R3: server not this pc
 		t.Fatalf("volgorde/onbekende sleutel niet behouden:\n%s", s)
 	}
 	if !strings.Contains(s, "Demo=aan\r\n") || !strings.Contains(s, "ListenPort=8099\r\n") {
@@ -129,5 +133,41 @@ func TestLoadBOM(t *testing.T) {
 	}
 	if f := c.Format(); strings.HasPrefix(f, "\xef\xbb\xbf") || !strings.HasPrefix(f, "Server=10.0.0.5\r\n") {
 		t.Fatalf("format: %q", f)
+	}
+}
+
+// R3 (stap 9): without a Role key only a local server makes this pc the stats pc.
+func TestDefaultRoleDependsOnServer(t *testing.T) {
+	old := localAddrs
+	localAddrs = func() []net.IP { return []net.IP{net.ParseIP("192.168.1.20")} }
+	defer func() { localAddrs = old }()
+	cases := []struct{ ini, want string }{
+		{"", RoleStats},
+		{"Server=127.0.0.1\r\n", RoleStats},
+		{"Server=localhost\r\n", RoleStats},
+		{"Server=192.168.1.20\r\n", RoleStats}, // own LAN address
+		{"Server=192.168.1.50\r\n", RoleControl},
+		{"Server=192.168.1.50\r\nRole=stats\r\n", RoleStats}, // existing ini: unchanged
+		{"Server=192.168.1.50\r\nstats=aan\r\n", RoleStats},
+	}
+	for _, c := range cases {
+		cfg, err := Parse(c.ini)
+		if err != nil || cfg.Role != c.want {
+			t.Errorf("%q: role %q err %v, want %q", c.ini, cfg.Role, err, c.want)
+		}
+	}
+	if d := Default(); d.Role != RoleStats || d.Server != DefaultServer {
+		t.Errorf("default: %+v", d)
+	}
+}
+
+func TestStartImportSetting(t *testing.T) {
+	c, _ := Parse("Server=127.0.0.1\r\n")
+	if !c.StartImport {
+		t.Fatal("standaard moet aan zijn")
+	}
+	c, _ = Parse("StartImport=uit\r\n")
+	if c.StartImport || !strings.Contains(c.Format(), "StartImport=uit\r\n") {
+		t.Fatalf("uit: %v\n%s", c.StartImport, c.Format())
 	}
 }

@@ -70,6 +70,7 @@ func (a *App) startLive() {
 	a.liveOnce.Do(func() {
 		go a.runQueue()
 		go vote.Watch(a.ctx, a.Store, a.liveFrom, a.onLive)
+		go a.watchStream()
 		go func() {
 			t := time.NewTicker(250 * time.Millisecond)
 			defer t.Stop()
