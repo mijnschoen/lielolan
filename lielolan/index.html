@@ -56,7 +56,8 @@ pre{margin:0;overflow-x:auto;background:var(--code);color:var(--codeink);padding
 .out .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap}
 .out .hd b{font-family:Saira,sans-serif;font-size:17px}
 button,.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri,a.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 button.small{min-height:36px;padding:4px 12px;font-size:14px}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
@@ -273,11 +274,11 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
       <h3>De LieLoLan-tool</h3>
       <p>Eén bestand, <code>LieLoLan-CS2.bat</code>: een menu in een zwart venster. Er hoeft niets geïnstalleerd te worden; het gebruikt de PowerShell die in Windows zit. Het onthoudt IP, wachtwoord en teamnamen in <code>lielo-cs2.ini</code> in dezelfde map.</p>
       <div class="presets">
-        <button class="pri" id="dl" type="button">Download tool (.zip)</button>
+        <a class="btn pri" id="dl" href="https://github.com/mijnschoen/lielolan/releases/latest">Download LieLoLan-pakket (GitHub)</a>
         <button id="cpbat" type="button">Kopieer de code</button>
       </div>
       <p class="hint">Nieuw: een tool met live scorebord en statistieken, zie <a href="#cs2-stats">CS2-tool met live statistieken</a>. Deze .bat blijft de terugvaloptie.</p>
-      <p class="hint" id="dlhint">Na het uitpakken waarschuwt Windows misschien ("Windows heeft uw pc beschermd"). Kies Meer info → Toch uitvoeren. Geen download mogelijk? Kopieer de code, plak hem in Kladblok en sla op als <code>LieLoLan-CS2.bat</code> (Codering: ANSI).</p>
+      <p class="hint" id="dlhint">De nieuwste release op GitHub bevat één zip met <code>LieLoLan-CS2.bat</code>, <code>lielolan-cs2.exe</code>, het handboek (<code>Handboek.html</code>) en <code>LEESMIJ.txt</code>; kies onder <i>Assets</i> het bestand <code>LieLoLan-v….zip</code>. Na het uitpakken waarschuwt Windows misschien ("Windows heeft uw pc beschermd"). Kies Meer info → Toch uitvoeren. Geen download mogelijk? Kopieer de code, plak hem in Kladblok en sla op als <code>LieLoLan-CS2.bat</code> (Codering: ANSI).</p>
       <div class="keys">
         <div><kbd>H</kbd><span>Server starten op deze pc</span></div>
         <div><kbd>F</kbd><span>Firewall en netwerk op Privé (admin)</span></div>
@@ -390,9 +391,9 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
     <div>
       <h3>Downloaden en installeren</h3>
       <div class="presets">
-        <button class="pri" id="dl2" type="button">Download lielolan-cs2.zip</button>
+        <a class="btn pri" id="dl2" href="https://github.com/mijnschoen/lielolan/releases/latest">Download LieLoLan-pakket (GitHub)</a>
       </div>
-      <p class="hint" id="dl2hint">Zip met <code>lielolan-cs2.exe</code> en <code>LEESMIJ.txt</code> (ca. 4 MB).</p>
+      <p class="hint" id="dl2hint">Nieuwste release op GitHub: onder <i>Assets</i> de zip <code>LieLoLan-v….zip</code> (ca. 4 MB) met <code>lielolan-cs2.exe</code>, <code>LieLoLan-CS2.bat</code>, <code>Handboek.html</code> en <code>LEESMIJ.txt</code>. De repository is privé: downloaden lukt alleen met een GitHub-account dat toegang heeft (niet geverifieerd voor gasten).</p>
       <ol class="steps">
         <li><b>Uitpakken</b> in een eigen map, liefst naast <code>LieLoLan-CS2.bat</code>. Dan delen ze <code>lielo-cs2.ini</code> (IP, wachtwoord, teamnamen).</li>
         <li><b>Starten:</b> dubbelklik <code>lielolan-cs2.exe</code> en maximaliseer het venster (minstens 80 tekens breed, 120 is mooier).</li>
@@ -1418,41 +1419,8 @@ function makeZip(files) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...central, new Uint8Array(e.buffer)]);
 }
-let downloads = null;
-window.claude?.use?.('downloads').then(d => { downloads = d; }).catch(() => {});
-$('dl').addEventListener('click', async () => {
-  if (!downloads) { toast('Download niet beschikbaar hier; gebruik "Kopieer de code"'); return; }
-  try {
-    await downloads.save({filename:'LieLoLan-CS2.zip', data:makeZip([{name:'LieLoLan-CS2.bat', text:batText}, {name:'LEESMIJ.txt', text:readme}])});
-  } catch (err) { if (err?.code !== 'declined') toast('Download mislukt; gebruik "Kopieer de code"'); }
-});
+// Downloads lopen via de nieuwste GitHub-release (links #dl en #dl2 in de HTML).
 $('cpbat').addEventListener('click', () => copy(batText));
-
-/* ---------- Nieuwe CS2-tool (exe) downloaden ---------- */
-// lielolan-cs2.zip.b64 staat naast index.html (gemaakt met cs2-tui/make-b64.sh).
-let exeZip = null;
-async function loadExeZip() {
-  if (exeZip) return exeZip;
-  const r = await fetch('lielolan-cs2.zip.b64', {cache: 'no-cache'});
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const bin = atob((await r.text()).trim()), b = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-  if (b.length < 30 || b[0] !== 0x50 || b[1] !== 0x4b) throw new Error('geen zip');
-  const v = new DataView(b.buffer), t = v.getUint16(10, true), d = v.getUint16(12, true);
-  const pad = n => String(n).padStart(2, '0');
-  exeZip = {blob: new Blob([b], {type: 'application/zip'}), size: b.length,
-    date: `${pad(d & 31)}-${pad((d >> 5) & 15)}-${1980 + (d >> 9)} ${pad(t >> 11)}:${pad((t >> 5) & 63)}`};
-  return exeZip;
-}
-$('dl2').addEventListener('click', async () => {
-  if (!downloads) { toast('Download niet beschikbaar hier'); return; }
-  let z;
-  try { z = await loadExeZip(); }
-  catch (err) { $('dl2hint').textContent = 'Ophalen van lielolan-cs2.zip mislukt (' + (err?.message || err) + '). Probeer het later opnieuw, vraag de zip aan de host, of gebruik LieLoLan-CS2.bat.'; toast('Download mislukt'); return; }
-  $('dl2hint').textContent = `lielolan-cs2.zip: ${(z.size / 1048576).toFixed(1).replace('.', ',')} MB, gebouwd ${z.date}. Bevat lielolan-cs2.exe en LEESMIJ.txt.`;
-  try { await downloads.save({filename: 'lielolan-cs2.zip', data: z.blob}); }
-  catch (err) { if (err?.code !== 'declined') toast('Download mislukt'); }
-});
 
 /* ---------- Teamverdeler ---------- */
 const DEFAULT_PLAYERS = [['Speler 1',4,1],['Speler 2',3,1],['Speler 3',5,1],['Speler 4',2,1],['Speler 5',3,2],['Speler 6',4,2],['Speler 7',2,2],['Speler 8',3,2]];
