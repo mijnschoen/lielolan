@@ -111,6 +111,6 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 | B mijlpaal | ✅ 18-12 | controle+e2e (zie stap-7.md) | e2e tegen fakercon (serverklok −27 u): telling, say, wissel+demo, ErrActive/ErrBusy | |
 | 8 afronding | ✅ 18-12 | 125k bouw + controle | ok, 0 blokkerend, 0 moet, 4 mag | .bat: +log bij [H], ini UTF-8; zip in dist/; herstel stap-7-moet; index.html herbouwd (artifact nog niet) |
 | 9 review | ✅ 18-12 | 132k review + 192k herstel + controle | R1 (stille verdubbeling) + R2–R5 hersteld; controle herstel: 0 blokkerend | kruisbron-vangnet ±2 s, streamwatch, rol-default; thuistest punt 4 blijft verplicht |
-| 10 handboek | 🔧 18-12 | 109k bouw | – | sectie #cs2-stats + download via .b64; publiceren door director |
+| 10 handboek | ✅ 18-12 | 109k bouw | artifact bijgewerkt (versie 1797608253-c221), downloads-capability aanwezig | downloadknop in artifact nog door gebruiker te testen |
 
 Parallel mogelijk: stap 4 en 5 zijn onafhankelijk van 1–3 en kunnen tegelijk met stap 1–3 lopen (andere pakketten). Laat in dat geval geen twee agents tegelijk committen, maar commit na afloop zelf, of geef elke agent een eigen worktree.
