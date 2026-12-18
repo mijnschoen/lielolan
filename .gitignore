@@ -4,3 +4,4 @@ cs2-tui/dist/*
 .claude/settings.local.json
 *.exe
 lielolan-data/
+lielolan/lielolan-cs2.zip.b64

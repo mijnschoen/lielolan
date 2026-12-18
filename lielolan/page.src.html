@@ -34,7 +34,7 @@ header .kicker{font-family:Saira,sans-serif;font-weight:600;font-size:18px;opaci
 .must b{display:block;font-family:Saira,sans-serif;font-size:20px;margin-bottom:4px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 nav .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto;white-space:nowrap}
-nav a{padding:8px 10px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px}
+nav a{flex:none;padding:8px 10px;border-radius:6px;text-decoration:none;font-weight:600;font-size:14px}
 nav a:hover{background:var(--panel)}
 @media(max-width:900px){nav{position:static}}
 section.band{border-bottom:1px solid var(--line)}
@@ -121,7 +121,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
 </div></header>
 
 <nav aria-label="Secties"><div class="scroll">
-  <a href="#overzicht">Overzicht</a><a href="#voorbereiding">Voorbereiding</a><a href="#thuistest">Thuistest</a><a href="#cs2-tool">CS2-tool</a><a href="#cs2">CS2-handleiding</a><a href="#maps">Mapadvies</a><a href="#workshop">Workshop</a><a href="#minder">Minder spelers</a><a href="#teams">Teams</a><a href="#coh2">CoH2</a><a href="#aoe2">AoE2</a><a href="#among-us">Among Us</a><a href="#rocket-league">Rocket League</a><a href="#meccha">Meccha Chameleon</a><a href="#knight-squad">Knight Squad 2</a><a href="#tips">LAN-tips</a><a href="#bronnen">Bronnen</a>
+  <a href="#overzicht">Overzicht</a><a href="#voorbereiding">Voorbereiding</a><a href="#thuistest">Thuistest</a><a href="#cs2-tool">CS2-tool</a><a href="#cs2">CS2-handleiding</a><a href="#cs2-stats">CS2-stats (nieuw)</a><a href="#maps">Mapadvies</a><a href="#workshop">Workshop</a><a href="#minder">Minder spelers</a><a href="#teams">Teams</a><a href="#coh2">CoH2</a><a href="#aoe2">AoE2</a><a href="#among-us">Among Us</a><a href="#rocket-league">Rocket League</a><a href="#meccha">Meccha Chameleon</a><a href="#knight-squad">Knight Squad 2</a><a href="#tips">LAN-tips</a><a href="#bronnen">Bronnen</a>
 </div></nav>
 
 <section class="band" id="overzicht"><div class="wrap">
@@ -276,6 +276,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
         <button class="pri" id="dl" type="button">Download tool (.zip)</button>
         <button id="cpbat" type="button">Kopieer de code</button>
       </div>
+      <p class="hint">Nieuw: een tool met live scorebord en statistieken, zie <a href="#cs2-stats">CS2-tool met live statistieken</a>. Deze .bat blijft de terugvaloptie.</p>
       <p class="hint" id="dlhint">Na het uitpakken waarschuwt Windows misschien ("Windows heeft uw pc beschermd"). Kies Meer info → Toch uitvoeren. Geen download mogelijk? Kopieer de code, plak hem in Kladblok en sla op als <code>LieLoLan-CS2.bat</code> (Codering: ANSI).</p>
       <div class="keys">
         <div><kbd>H</kbd><span>Server starten op deze pc</span></div>
@@ -353,7 +354,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 
   <h3>Na de laatste ronde</h3>
-  <p>Normaal laat CS2 na de laatste ronde stemmen over de volgende map en laadt die dan zelf. Bij elke nieuwe map draait de server het standaardbestand van de modus: de regels van de tool zijn dan weg en de bots komen terug. Daarom zetten alle presets: <code>mp_match_end_restart 1</code> (na het eindscorebord begint dezelfde map opnieuw, zonder nieuwe map te laden), <code>mp_match_end_changelevel 0</code> en <code>mp_endmatch_votenextmap 0</code> (geen stemming). Het eindscorebord blijft ±25 seconden staan. Daarna kies je in de tool de volgende modus of map. In een volgende versie kan de tool zelf een stemming starten, ook over een andere modus; tot dan beslist de groep (of de <a href="#maps">ban/pick</a>). Niet getest op een echte server: doe <a href="#thuistest">stap 8 van de thuistest</a>.</p>
+  <p>Normaal laat CS2 na de laatste ronde stemmen over de volgende map en laadt die dan zelf. Bij elke nieuwe map draait de server het standaardbestand van de modus: de regels van de tool zijn dan weg en de bots komen terug. Daarom zetten alle presets: <code>mp_match_end_restart 1</code> (na het eindscorebord begint dezelfde map opnieuw, zonder nieuwe map te laden), <code>mp_match_end_changelevel 0</code> en <code>mp_endmatch_votenextmap 0</code> (geen stemming). Het eindscorebord blijft ±25 seconden staan. Daarna kies je in de tool de volgende modus of map. De nieuwe <a href="#cs2-stats">CS2-tool met live statistieken</a> kan zelf een stemming via de chat starten, ook over een andere modus; met de .bat beslist de groep (of de <a href="#maps">ban/pick</a>). Niet getest op een echte server: doe <a href="#thuistest">stap 8 van de thuistest</a>.</p>
 
   <div class="grid2">
     <div>
@@ -380,7 +381,93 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band alt" id="maps"><div class="wrap">
+<section class="band alt" id="cs2-stats"><div class="wrap">
+  <h2>CS2-tool met live statistieken (nieuw)</h2>
+  <p>Naast <code>LieLoLan-CS2.bat</code> is er nu <code>lielolan-cs2.exe</code>: één programma zonder installatie dat hetzelfde kan als de .bat (server starten, modi, maps, pauze, warmup, bots, eigen commando's) en daarnaast een <b>live scorebord</b> en <b>statistieken</b> bijhoudt: kills, deaths, assists, ADR, HS% en schade, per ronde, wedstrijd, serie, dag en het hele weekend. Er zit ook een <b>mapstemming via de chat</b> in. Alles blijft op jullie eigen pc's; er gaat niets naar internet.</p>
+  <div class="note"><b>Nieuw en niet geverifieerd.</b> De tool is gebouwd en getest op Linux tegen een nagebootste server. Op Windows en tegen een echte CS2-server heeft hij nog nooit gedraaid. De host doet dus eerst de <a href="#cs2-stats-test">thuistest</a>. Lukt iets niet, dan is <a href="#cs2">LieLoLan-CS2.bat</a> de terugvaloptie.</div>
+
+  <div class="grid2">
+    <div>
+      <h3>Downloaden en installeren</h3>
+      <div class="presets">
+        <button class="pri" id="dl2" type="button">Download lielolan-cs2.zip</button>
+      </div>
+      <p class="hint" id="dl2hint">Zip met <code>lielolan-cs2.exe</code> en <code>LEESMIJ.txt</code> (ca. 4 MB).</p>
+      <ol class="steps">
+        <li><b>Uitpakken</b> in een eigen map, liefst naast <code>LieLoLan-CS2.bat</code>. Dan delen ze <code>lielo-cs2.ini</code> (IP, wachtwoord, teamnamen).</li>
+        <li><b>Starten:</b> dubbelklik <code>lielolan-cs2.exe</code> en maximaliseer het venster (minstens 80 tekens breed, 120 is mooier).</li>
+        <li><b>SmartScreen</b> ("Windows heeft uw pc beschermd"): klik <b>Meer info</b> en dan <b>Toch uitvoeren</b>. Eén keer per pc. Of vooraf: rechtsklik op de exe → Eigenschappen → vink "Blokkering opheffen" aan. Blokkeert de virusscanner hem: gebruik de .bat.</li>
+        <li><b>Afsluiten</b> met <kbd>Q</kbd>. De CS2-server blijft gewoon draaien.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Eerste keer instellen</h3>
+      <p>Instellingen wijzig je in de tool zelf: <kbd>F5</kbd> Instellingen, pijltjes, <kbd>Enter</kbd>. Alles wordt direct opgeslagen.</p>
+      <ol class="steps">
+        <li><b>Host</b> (de pc waar de CS2-server draait): Rol = <b>stats</b>. Start de server met <kbd>H</kbd> in <kbd>F1</kbd> Bediening. Druk één keer <kbd>F</kbd> (firewall, vraagt om beheerdersrechten), zodat de anderen kunnen verbinden.</li>
+        <li><b>Elke andere pc:</b> Rol = <b>bediening</b>, Server = het IP van de host (de host ziet het bij <kbd>I</kbd>) en het juiste wachtwoord. Zet je Server op een ander IP, dan zet de tool de rol vanzelf op bediening.</li>
+        <li><b>Statistieken op een andere pc</b> dan de host (bijv. een laptop)? Zet daar Rol = stats en op de host Rol = bediening. Die pc heeft dan een firewallregel nodig: <kbd>F</kbd> op die pc, of kies "Privé netwerk" als Windows erom vraagt.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Vier regels voor de LAN</h3>
+  <ol class="steps">
+    <li><b>Alleen de host heeft Rol = stats.</b> Op elke andere pc: Rol = bediening (<kbd>F5</kbd>). Anders "steelt" die pc de live logregels van de host.</li>
+    <li><b>Competitive: druk <kbd>W</kbd></b> na het kiezen van de map (warmup stoppen). Pas daarna tellen de rondes; tijdens de warmup telt er niets.</li>
+    <li><b>Deathmatch, Arms Race en Workshop-aim</b> leveren geen statistieken op.</li>
+    <li><b>Map of modus gewisseld buiten de tool</b> (.bat, console, stemming in het spel)? Druk <kbd>L</kbd> (logsetup opnieuw). Vergeet je het, dan doet de tool het zelf na 90 s stilte, als er spelers op de server zijn.</li>
+  </ol>
+
+  <h3>Schermen en toetsen</h3>
+  <p>Overal: <kbd>Tab</kbd>/<kbd>Shift+Tab</kbd> of <kbd>F1</kbd>–<kbd>F7</kbd> = ander scherm, <kbd>E</kbd> = exporteren, <kbd>Q</kbd> = afsluiten. In een dialoog: pijltjes en <kbd>Enter</kbd>, <kbd>Esc</kbd> = terug, <kbd>J</kbd> = ja, <kbd>N</kbd> = nee.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Scherm</th><th>Wat je ziet</th><th>Belangrijkste toetsen</th></tr></thead>
+    <tbody>
+      <tr><td><b>F1 Bediening</b></td><td>Dezelfde letters als de .bat, plus "Laatste meldingen"</td><td><kbd>H</kbd> server, <kbd>F</kbd> firewall, <kbd>I</kbd> info, <kbd>1</kbd>–<kbd>8</kbd> modus en map, <kbd>W</kbd> warmup stoppen, <kbd>P</kbd>/<kbd>U</kbd> pauze/verder, <kbd>S</kbd> wissel, <kbd>B</kbd> bots eruit, <kbd>A</kbd> regels opnieuw, <kbd>C</kbd> eigen commando, <kbd>L</kbd> logsetup</td></tr>
+      <tr><td><b>F2 Live</b></td><td>Scorebord van de lopende (of laatste) wedstrijd: stand, rondes, K/D/A, ADR, HS%, schade</td><td>-</td></tr>
+      <tr><td><b>F3 Statistieken</b></td><td>Per wedstrijd, ronde, serie, dag of weekend; spelers of teams</td><td>←/→ soort, ↑/↓ welke, <kbd>T</kbd> spelers/teams, <kbd>S</kbd> sorteren, <kbd>M</kbd> handmatige uitslag, <kbd>X</kbd> intrekken, <kbd>C</kbd> kopiëren</td></tr>
+      <tr><td><b>F4 Spelers</b></td><td>Steam-ID's met naam en vast team (team = ruimte)</td><td><kbd>A</kbd>/<kbd>B</kbd> vast team, <kbd>N</kbd> naam, <kbd>+</kbd> toevoegen, <kbd>D</kbd> verwijderen</td></tr>
+      <tr><td><b>F5 Instellingen</b></td><td>Server, poort, wachtwoord, teamnamen, rol, demo, logbestanden bij start</td><td>↑/↓, <kbd>Enter</kbd> wijzigen</td></tr>
+      <tr><td><b>F6 Log</b></td><td>Meldingen, RCON-antwoorden, laatste logregels</td><td><kbd>I</kbd> logbestanden opnieuw inlezen, <kbd>L</kbd> logsetup</td></tr>
+      <tr><td><b>F7 Stemming</b></td><td>Mapstemming via de chat</td><td>zie hieronder</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">De statusbalk onderaan toont of RCON werkt en hoe oud de laatste logregel is. Loopt dat getal op terwijl er gespeeld wordt: druk <kbd>L</kbd>.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>Mapstemming (F7)</h3>
+      <p><kbd>K</kbd> kiest de soort: <b>a</b> = nieuwe map in de huidige modus (2 tot 5 opties, <kbd>Spatie</kbd> = aan/uit), <b>b</b> = modus + map uit een lijst "pakketten" (bijv. "Messen op Office"). <kbd>D</kbd> = duur (standaard 30 s), <kbd>G</kbd> = starten.</p>
+      <p>Spelers typen <code>!1</code>, <code>!2</code>, … in de chat; de laatste stem telt. Halverwege komt de tussenstand, aan het eind de uitslag en na 5 s de wissel, met de juiste regels. Iemand zonder chat? Met <kbd>+</kbd>/<kbd>-</kbd> tel je een stem met de hand. Gelijkspel of geen stemmen: de huidige map blijft als die meedoet, anders beslist het lot. Chatweergave van <code>:</code> en <code>'</code> is niet geverifieerd (test thuis).</p>
+    </div>
+    <div>
+      <h3>Statistieken en export</h3>
+      <ul class="check">
+        <li>Telt in comp, wingman, retakes, fun-rondes en casual: rondes met een winnaar, vanaf de start van de wedstrijd (comp: na <kbd>W</kbd>).</li>
+        <li><kbd>E</kbd> schrijft CSV-bestanden (spelers, teams, wedstrijden, rondes) en <code>samenvatting.txt</code> naar <code>lielolan-data\export</code>. De CSV's openen in Excel.</li>
+        <li><kbd>C</kbd> in <kbd>F3</kbd> zet de samenvatting op het klembord, voor de groepsapp.</li>
+        <li>Wedstrijd zonder logregels? <kbd>M</kbd> in <kbd>F3</kbd>: handmatige uitslag, bijv. <code>de_dust2 13 9</code>.</li>
+        <li>Staat er "LET OP: mogelijke verdubbeling" in de statusbalk: meld het, zet in <kbd>F5</kbd> "Logbestanden bij start" uit en vertrouw voor die wedstrijd op de stand, niet op de kills.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 id="cs2-stats-test">Test thuis (host, ca. 30 minuten)</h3>
+  <p>Niet geverifieerd en dus thuis te testen, liefst met een tweede pc. De volledige lijst van 12 punten staat in <code>LEESMIJ.txt</code> in de zip. De belangrijkste:</p>
+  <ul class="check">
+    <li><b>Weergave:</b> kaders, kleuren, <kbd>F1</kbd>–<kbd>F7</kbd>, <kbd>Shift+Tab</kbd> en plakken, in Windows Terminal én het gewone consolevenster.</li>
+    <li><b>Logstroom:</b> na <kbd>H</kbd> en verbinden loopt "laatste regel … s geleden" onder 5 s. Zo niet: geen live statistieken, gebruik de .bat en lees de logs achteraf in (<kbd>I</kbd>).</li>
+    <li><b>Comp met <code>mp_maxrounds 4</code></b> (via <kbd>C</kbd>) tot het einde: kloppen stand, halftime en kills in <kbd>F2</kbd>? En telt de volgende wedstrijd na de herstart ook?</li>
+    <li><b>Dubbel tellen (cruciaal):</b> noteer een K/D, druk <kbd>I</kbd> in <kbd>F6</kbd>, start de tool opnieuw. De K/D moet gelijk blijven.</li>
+    <li><b>Mapwissel via de .bat:</b> blijft de logstroom vers, of na <kbd>L</kbd>?</li>
+    <li><b>Stemming</b> met <code>!2</code> in de chat, en een <b>tweede pc</b> met Rol = bediening: blijft de logstroom op de host lopen?</li>
+    <li><b>Export en klembord:</b> CSV in Excel, samenvatting plakken: zijn é en emoji heel?</li>
+  </ul>
+  <div class="note"><b>LieLoLan-CS2.bat blijft de terugvaloptie.</b> Doet de tool het niet (SmartScreen, virusscanner, rare weergave, geen logstroom), gebruik dan gewoon de <a href="#cs2">.bat</a>. Die gebruikt dezelfde <code>lielo-cs2.ini</code> en dezelfde spelregels, en start de server met logbestanden, zodat de tool de statistieken later alsnog kan inlezen (<kbd>I</kbd>).</div>
+</div></section>
+
+<section class="band" id="maps"><div class="wrap">
   <h2>Mapadvies per spelmodus</h2>
   <p>De aanraders staan in de commandobouwer en in de tool bovenaan de maplijst. Alle CS2-maps hieronder zitten in het spel (gecontroleerd in de bestandslijst van december 2026). Officiële maps zijn gemaakt voor 5v5; voor 4v4 werken compacte maps met korte, simpele rotaties het best. Die keuze is onze inschatting op basis van de layout: een communitybron specifiek over 4v4 hebben we niet gevonden.</p>
   <div class="scroll"><table class="stack">
@@ -423,7 +510,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band" id="workshop"><div class="wrap">
+<section class="band alt" id="workshop"><div class="wrap">
   <h2>Workshop-aanraders voor 8 vrienden</h2>
   <p>Voor tussendoor naast de vaste 4v4: aim- en AWP-maps om op te warmen, fun- en minigame-maps met eigen maplogica, en klassiekers die in de officiële set ontbreken. Allemaal te kiezen in de <a href="#cs2-tool">commandobouwer</a> (met de juiste modus) en in de tool onder <kbd>8</kbd>. Elk ID is op de Workshop-pagina zelf gecontroleerd (18 december 2026). Geen van deze maps is door ons op een server getest.</p>
   <div class="scroll"><table class="stack">
@@ -467,7 +554,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band alt" id="minder"><div class="wrap">
+<section class="band" id="minder"><div class="wrap">
   <h2>Met minder spelers</h2>
   <p>Iemand eet, belt of ligt even op de bank. Per aantal spelers het beste spel, en per spel hoe je oneven teams eerlijk maakt.</p>
   <div class="scroll"><table class="stack">
@@ -507,7 +594,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band" id="teams"><div class="wrap">
+<section class="band alt" id="teams"><div class="wrap">
   <h2>Eerlijke teams in tien seconden</h2>
   <p>Geef iedereen een niveau van 1 tot 5 voor het spel dat je gaat spelen. De verdeler zoekt de eerlijkste verdeling en kiest bij gelijke uitkomsten willekeurig, zodat je niet steeds dezelfde teams krijgt. Kiezen jullie liever zelf? Laat dan de twee besten om de beurt kiezen in de volgorde A-B-B-A-A-B-B-A.</p>
   <div class="rooms">
@@ -526,7 +613,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   <p class="hint">Namen, niveaus en ruimtes blijven bewaard in deze browser. Voorbeeldnamen en -ruimtes: vervang ze door die van jullie. <b>Team = ruimte</b> maakt van elke ruimte een vast CS2-team, zet de ruimtenamen als teamnamen in de commandobouwer en geeft een tip als de niveaus te ver uiteenlopen.</p>
 </div></section>
 
-<section class="band alt" id="coh2"><div class="wrap">
+<section class="band" id="coh2"><div class="wrap">
   <div class="gamehead"><h2>Company of Heroes 2</h2></div>
   <ul class="facts"><li>Max. 4v4</li><li>Alleen online, geen LAN</li><li>Iedereen een eigen exemplaar</li><li>Spel van ±45–90 min</li></ul>
   <p>CoH2 werkt alleen via de servers van Relic; zonder internet is er geen multiplayer. Het spel verbindt bij het opstarten met de lobbyserver en blijft verbonden. Begin het weekend met 4 spelers tegen 4 AI: dat is sociaal, iedereen speelt samen en een beginner verpest niets.</p>
@@ -554,7 +641,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   <div class="note">Speel je 4v4 tegen elkaar: zet de sterkste en de zwakste speler samen in een team. Je replay staat in <code>Documenten\My Games\Company of Heroes 2\playback</code> als <code>temp.rec</code>; hernoem hem als je hem wilt bewaren, anders wordt hij overschreven.</div>
 </div></section>
 
-<section class="band" id="aoe2"><div class="wrap">
+<section class="band alt" id="aoe2"><div class="wrap">
   <div class="gamehead"><h2>Age of Empires II: Definitive Edition</h2></div>
   <ul class="facts"><li>Tot 8 spelers</li><li>Online lobby, ook voor de LAN-optie</li><li>Handicap per speler</li><li>Spel van ±40–90 min</li></ul>
   <p>Maak een gewone online lobby met wachtwoord. AoE2 verbruikt weinig bandbreedte, dus dat gaat ook op een trage verbinding goed. De optie "Use Local LAN Server" bestaat, maar vereist ook een online login en heeft een bekende fout waardoor lobby's onzichtbaar blijven.</p>
@@ -585,7 +672,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   <div class="note">AoE2 heeft geen geverifieerde "treaty"-instelling (geen aanvallen tot minuut X). Spreek het als huisregel af, bijvoorbeeld "niet aanvallen vóór minuut 20", of kies Arena of Black Forest.</div>
 </div></section>
 
-<section class="band alt" id="among-us"><div class="wrap">
+<section class="band" id="among-us"><div class="wrap">
   <div class="gamehead"><h2>Among Us</h2></div>
   <ul class="facts"><li>4–15 spelers</li><li>Lokaal zonder internet</li><li>Ronde van ±10 min</li></ul>
   <p>Among Us is het enige spel dat volledig zonder internet werkt: kies Local → Create Game; de anderen zien de lobby onder Available Games. Zie je de lobby niet, zet het netwerk dan op Privé en laat Among Us toe in de firewall.</p>
@@ -615,7 +702,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band" id="rocket-league"><div class="wrap">
+<section class="band alt" id="rocket-league"><div class="wrap">
   <div class="gamehead"><h2>Rocket League</h2></div>
   <ul class="facts"><li>Max. 4v4</li><li>LAN-lobby zonder internet</li><li>Gratis via Epic</li><li>Wedstrijd van 5 min</li></ul>
   <p>Rocket League heeft een echte LAN-modus: Play → Private Match → Host Local Lobby; de anderen kiezen Join Local Lobby. Alle modi, arena's en mutators werken. Start het spel dan zonder Easy Anti-Cheat; die keuze krijg je bij het opstarten. Online private matches werken alleen mét EAC; kies dan zelf de regio Europe, niet Recommended.</p>
@@ -635,7 +722,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band alt" id="meccha"><div class="wrap">
+<section class="band" id="meccha"><div class="wrap">
   <div class="gamehead"><h2>Meccha Chameleon</h2></div>
   <ul class="facts"><li>2–10 aanbevolen</li><li>Online (Epic Online Services)</li><li>Iedereen een eigen exemplaar</li><li>Toetsenbord en muis</li></ul>
   <p>Een verstoppertje-spel uit 2026, gemaakt door twee ontwikkelaars. Hiders zijn witte figuurtjes die zichzelf beschilderen tot ze opgaan in de omgeving; Hunters moeten ze allemaal vinden voordat de tijd op is. De server draait op de pc van de host: stopt de host, dan stopt het spel. Het is een spel om te lachen; de host hoeft weinig in te stellen.</p>
@@ -663,7 +750,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   <div class="note">Het spel krijgt vaak updates en iedereen moet exact dezelfde versie hebben. Herstart Steam vlak voor het spelen. Sinds 16 december zitten er mods via mod.io in; die zijn nog vers, dus speel eerst zonder.</div>
 </div></section>
 
-<section class="band" id="knight-squad"><div class="wrap">
+<section class="band alt" id="knight-squad"><div class="wrap">
   <div class="gamehead"><h2>Knight Squad 2</h2></div>
   <ul class="facts"><li>Tot 8 spelers</li><li>Online, of 8 controllers aan één pc</li><li>1 koper + 7× gratis Trials</li><li>Rondes van 1–3 min</li></ul>
   <p>Een chaotische vechtpartij met cartoonridders, van bovenaf gezien: 13 modi en 97 arena's. Eén persoon koopt het volledige spel en host. De anderen installeren gratis <a href="https://store.steampowered.com/app/1529560">Knight Squad 2 Trials</a> en krijgen in de lobby van de host alle inhoud. De studio Chainsawesome Games is in 2023 gestopt; de online lobby's kunnen dus ooit verdwijnen. Test het thuis.</p>
@@ -684,7 +771,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band alt" id="tips"><div class="wrap">
+<section class="band" id="tips"><div class="wrap">
   <h2>LAN-tips voor oude vrienden</h2>
   <div class="grid3">
     <div>
@@ -718,7 +805,7 @@ footer{padding:30px max(5vw,16px);color:var(--mute);font-size:14px}
   </div>
 </div></section>
 
-<section class="band" id="bronnen"><div class="wrap">
+<section class="band alt" id="bronnen"><div class="wrap">
   <h2>Bronnen</h2>
   <p class="hint">Stand van 18 december 2026. Niet alles is officieel gedocumenteerd; waar een bron ontbrak, staat dat bij het onderwerp.</p>
   <div class="grid2">
@@ -967,6 +1054,32 @@ $('dl').addEventListener('click', async () => {
   } catch (err) { if (err?.code !== 'declined') toast('Download mislukt; gebruik "Kopieer de code"'); }
 });
 $('cpbat').addEventListener('click', () => copy(batText));
+
+/* ---------- Nieuwe CS2-tool (exe) downloaden ---------- */
+// lielolan-cs2.zip.b64 staat naast index.html (gemaakt met cs2-tui/make-b64.sh).
+let exeZip = null;
+async function loadExeZip() {
+  if (exeZip) return exeZip;
+  const r = await fetch('lielolan-cs2.zip.b64', {cache: 'no-cache'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const bin = atob((await r.text()).trim()), b = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  if (b.length < 30 || b[0] !== 0x50 || b[1] !== 0x4b) throw new Error('geen zip');
+  const v = new DataView(b.buffer), t = v.getUint16(10, true), d = v.getUint16(12, true);
+  const pad = n => String(n).padStart(2, '0');
+  exeZip = {blob: new Blob([b], {type: 'application/zip'}), size: b.length,
+    date: `${pad(d & 31)}-${pad((d >> 5) & 15)}-${1980 + (d >> 9)} ${pad(t >> 11)}:${pad((t >> 5) & 63)}`};
+  return exeZip;
+}
+$('dl2').addEventListener('click', async () => {
+  if (!downloads) { toast('Download niet beschikbaar hier'); return; }
+  let z;
+  try { z = await loadExeZip(); }
+  catch (err) { $('dl2hint').textContent = 'Ophalen van lielolan-cs2.zip mislukt (' + (err?.message || err) + '). Probeer het later opnieuw, vraag de zip aan de host, of gebruik LieLoLan-CS2.bat.'; toast('Download mislukt'); return; }
+  $('dl2hint').textContent = `lielolan-cs2.zip: ${(z.size / 1048576).toFixed(1).replace('.', ',')} MB, gebouwd ${z.date}. Bevat lielolan-cs2.exe en LEESMIJ.txt.`;
+  try { await downloads.save({filename: 'lielolan-cs2.zip', data: z.blob}); }
+  catch (err) { if (err?.code !== 'declined') toast('Download mislukt'); }
+});
 
 /* ---------- Teamverdeler ---------- */
 const DEFAULT_PLAYERS = [['Speler 1',4,1],['Speler 2',3,1],['Speler 3',5,1],['Speler 4',2,1],['Speler 5',3,2],['Speler 6',4,2],['Speler 7',2,2],['Speler 8',3,2]];
