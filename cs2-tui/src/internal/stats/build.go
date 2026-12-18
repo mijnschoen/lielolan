@@ -50,15 +50,23 @@ func Build(lines []store.Record, dir PlayerDirectory, opts Options) *Model {
 }
 
 // Cache keeps parsed events between Builds (keyed by Record.Seq), so a
-// rebuild after new lines only parses the new ones. Use one Cache per store;
-// not safe for concurrent use.
-type Cache struct{ ev map[int64]logline.Event }
+// rebuild after new lines only parses the new ones. Use one Cache per store.
+// Safe for concurrent use: simultaneous BuildCached calls on one Cache take
+// turns for the parse step (the rest of the build runs in parallel).
+type Cache struct {
+	mu sync.Mutex
+	ev map[int64]logline.Event
+}
 
 // NewCache returns an empty cache.
 func NewCache() *Cache { return &Cache{ev: map[int64]logline.Event{}} }
 
 // parseAll parses the lines in parallel (ParseText is pure), using c if given.
 func parseAll(lines []store.Record, c *Cache) []logline.Event {
+	if c != nil {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+	}
 	evs := make([]logline.Event, len(lines))
 	var todo []int
 	for i := range lines {
@@ -437,9 +445,12 @@ func (b *builder) finalize(m *Match) {
 	for i, r := range m.Rounds {
 		ca, cb := 0, 0 // votes for "CT = A" and "CT = B"
 		for id, pr := range r.Players {
-			anchor := fixed(id)
+			// Anchor: the team the player already had earlier in this match
+			// (so a halftime swap is followed even if spelers.ini disagrees
+			// with the real teams), else spelers.ini, else the last match.
+			anchor := tentative[id]
 			if anchor == "" {
-				anchor = tentative[id]
+				anchor = fixed(id)
 			}
 			if anchor == "" {
 				anchor = b.lastTeam[id]
@@ -597,7 +608,12 @@ func (b *builder) applyRoundStats(m *Match) {
 	m.rsBlocks = nil
 }
 
-// addManual turns LIELO_MANUAL results into matches (hidden when a logged match covers them).
+// addManual turns LIELO_MANUAL results into matches. A manual result is hidden
+// when a logged, completed match covers it: same map, within ManualWindow, and
+// the same score (A–B or swapped, since the team letters may differ). With a
+// different score both stay visible: better a visible double (to withdraw with
+// LIELO_MANUAL cancel) than a silently lost result when the same map was played
+// twice and only the first log exists.
 func (b *builder) addManual() {
 	for _, ma := range b.results {
 		mm := ma.m
@@ -610,7 +626,8 @@ func (b *builder) addManual() {
 			ScoreA: mm.ScoreA, ScoreB: mm.ScoreB, Day: b.opts.DayOf(ma.t)}
 		for _, o := range b.m.Matches {
 			if o.Status == StatusCompleted && strings.EqualFold(o.Map, mm.Map) &&
-				!ma.t.Before(o.Start.Add(-b.opts.ManualWindow)) && !ma.t.After(o.End.Add(b.opts.ManualWindow)) {
+				!ma.t.Before(o.Start.Add(-b.opts.ManualWindow)) && !ma.t.After(o.End.Add(b.opts.ManualWindow)) &&
+				(o.ScoreA == mm.ScoreA && o.ScoreB == mm.ScoreB || o.ScoreA == mm.ScoreB && o.ScoreB == mm.ScoreA) {
 				x.Hidden = true
 			}
 		}

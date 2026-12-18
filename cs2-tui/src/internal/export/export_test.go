@@ -140,3 +140,39 @@ func TestSummary(t *testing.T) {
 		t.Errorf("empty summary %q", empty)
 	}
 }
+
+func TestSafeCell(t *testing.T) {
+	for in, want := range map[string]string{
+		"-=Bas=-": "'-=Bas=-", "=1+1": "'=1+1", "+31": "'+31", "@piet": "'@piet", "\tx": "'\tx",
+		"-3": "-3", "-1,50": "-1,50", "112,25": "112,25", "0": "0", "": "", "-": "'-", "-1,": "'-1,",
+		"Henk": "Henk", "Kl;aas": "Kl;aas",
+	} {
+		if got := safeCell(in); got != want {
+			t.Errorf("safeCell(%q) = %q, want %q", in, got, want)
+		}
+	}
+	m := fixtureModel(t)
+	rows := m.PlayerTable(stats.Scope{Kind: stats.ScopeWeekend})
+	rows[0].Name = "=HYPERLINK(1)"
+	rows[0].Stats.Kills = -2
+	var b strings.Builder
+	if err := WritePlayersCSV(&b, m, rows); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(b.String(), "\r\n'=HYPERLINK(1);") || !strings.Contains(b.String(), ";-2;") {
+		t.Errorf("csv %q", b.String())
+	}
+}
+
+func TestSummaryTwoDaysListsMatchesOnce(t *testing.T) {
+	m := fixtureModel(t, stats.Manual{Kind: stats.ManualResultKind, Map: "de_dust2", ScoreA: 13, ScoreB: 11})
+	s := Summary(m)
+	for _, line := range []string{"• 20:02 de_inferno:", "• 15:00 de_dust2:"} {
+		if n := strings.Count(s, line); n != 1 {
+			t.Errorf("%q %d times\n%s", line, n, s)
+		}
+	}
+	if !strings.Contains(s, "*📅 Zondag 20-12*") {
+		t.Errorf("no second day\n%s", s)
+	}
+}

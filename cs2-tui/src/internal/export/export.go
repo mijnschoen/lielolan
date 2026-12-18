@@ -29,6 +29,41 @@ func newCSV(w io.Writer) (*csv.Writer, error) {
 	return c, nil
 }
 
+// safeCell keeps Excel from reading a text cell as a formula: a value that
+// starts with =, +, -, @, tab or CR (e.g. the name "-=Bas=-" or "=1+1") gets a
+// leading apostrophe. Numbers, also negative ones with a decimal comma
+// ("-3", "-1,50"), stay numbers.
+func safeCell(v string) string {
+	if v == "" || !strings.ContainsRune("=+-@\t\r", rune(v[0])) || isNumber(v) {
+		return v
+	}
+	return "'" + v
+}
+
+func isNumber(v string) bool {
+	v = strings.TrimPrefix(v, "-")
+	digits, comma := 0, false
+	for i := 0; i < len(v); i++ {
+		switch c := v[i]; {
+		case c >= '0' && c <= '9':
+			digits++
+		case c == ',' && !comma && digits > 0 && i < len(v)-1:
+			comma = true
+		default:
+			return false
+		}
+	}
+	return digits > 0
+}
+
+// write writes one CSV record with every cell made formula-safe.
+func write(c *csv.Writer, rec []string) {
+	for i := range rec {
+		rec[i] = safeCell(rec[i])
+	}
+	c.Write(rec)
+}
+
 // Dec formats a float with a decimal comma and the given decimals ("112,25").
 // Halves round away from zero (112,25 → 112,3 with one decimal).
 func Dec(f float64, decimals int) string {
@@ -65,7 +100,7 @@ func WritePlayersCSV(w io.Writer, m *stats.Model, rows []stats.PlayerRow) error 
 	if err != nil {
 		return err
 	}
-	c.Write(append([]string{"Speler", "Steam-ID", "Bot", "Team"}, statHeader...))
+	write(c, append([]string{"Speler", "Steam-ID", "Bot", "Team"}, statHeader...))
 	for _, r := range rows {
 		sid := ""
 		if p := m.Players[r.ID]; p != nil && !p.IsBot {
@@ -75,7 +110,7 @@ func WritePlayersCSV(w io.Writer, m *stats.Model, rows []stats.PlayerRow) error 
 		if r.IsBot {
 			bot = "ja"
 		}
-		c.Write(append([]string{r.Name, sid, bot, m.TeamName(r.Team)}, statCells(r.Stats)...))
+		write(c, append([]string{r.Name, sid, bot, m.TeamName(r.Team)}, statCells(r.Stats)...))
 	}
 	c.Flush()
 	return c.Error()
@@ -87,13 +122,13 @@ func WriteTeamsCSV(w io.Writer, m *stats.Model, rows []stats.TeamRow) error {
 	if err != nil {
 		return err
 	}
-	c.Write(append([]string{"Team", "Spelers"}, statHeader...))
+	write(c, append([]string{"Team", "Spelers"}, statHeader...))
 	for _, r := range rows {
 		names := make([]string, len(r.Players))
 		for i, id := range r.Players {
 			names[i] = m.PlayerName(id)
 		}
-		c.Write(append([]string{r.Name, strings.Join(names, ", ")}, statCells(r.Stats)...))
+		write(c, append([]string{r.Name, strings.Join(names, ", ")}, statCells(r.Stats)...))
 	}
 	c.Flush()
 	return c.Error()
@@ -106,7 +141,7 @@ func WriteMatchesCSV(w io.Writer, m *stats.Model) error {
 	if err != nil {
 		return err
 	}
-	c.Write([]string{"Wedstrijd-ID", "Dag", "Start", "Einde", "Map", "Status", "Telt mee", "Team A", "Score A",
+	write(c, []string{"Wedstrijd-ID", "Dag", "Start", "Einde", "Map", "Status", "Telt mee", "Team A", "Score A",
 		"Score B", "Team B", "Winnaar", "Rondes", "Serie", "Spelers A", "Spelers B"})
 	for _, x := range m.Matches {
 		if x.Status == stats.StatusManual && x.Hidden {
@@ -135,7 +170,7 @@ func WriteMatchesCSV(w io.Writer, m *stats.Model) error {
 		if s := m.SeriesByID(x.Series); s != nil {
 			series = m.Label(stats.Scope{Kind: stats.ScopeSeries, SeriesID: s.ID})
 		}
-		c.Write([]string{x.ID, x.Day.Format("2006-01-02"), x.Start.Format(timeFmt), x.End.Format(timeFmt), x.Map,
+		write(c, []string{x.ID, x.Day.Format("2006-01-02"), x.Start.Format(timeFmt), x.End.Format(timeFmt), x.Map,
 			x.Status.Label(), counts, m.TeamName(stats.TeamA), itoa(x.ScoreA), itoa(x.ScoreB), m.TeamName(stats.TeamB),
 			winner, itoa(len(x.Rounds)), series, strings.Join(pa, ", "), strings.Join(pb, ", ")})
 	}
@@ -149,7 +184,7 @@ func WriteRoundsCSV(w io.Writer, m *stats.Model) error {
 	if err != nil {
 		return err
 	}
-	c.Write([]string{"Wedstrijd-ID", "Map", "Status", "Ronde", "Start", "CT-team", "Winnaar", "Winnende kant",
+	write(c, []string{"Wedstrijd-ID", "Map", "Status", "Ronde", "Start", "CT-team", "Winnaar", "Winnende kant",
 		"Reden", "Score A", "Score B", "MVP", "Kills A", "Kills B", "Schade A", "Schade B"})
 	for _, x := range m.Matches {
 		for _, r := range x.Rounds {
@@ -168,7 +203,7 @@ func WriteRoundsCSV(w io.Writer, m *stats.Model) error {
 			if r.Ended {
 				winner, side = m.TeamName(r.WinnerTeam), string(r.WinnerSide)
 			}
-			c.Write([]string{x.ID, x.Map, x.Status.Label(), itoa(r.Number), r.Start.Format(timeFmt + ":05"),
+			write(c, []string{x.ID, x.Map, x.Status.Label(), itoa(r.Number), r.Start.Format(timeFmt + ":05"),
 				m.TeamName(r.CTTeam), winner, side, noticeLabel(r.Notice), itoa(r.ScoreA), itoa(r.ScoreB),
 				strings.Join(mvp, ", "), itoa(k[stats.TeamA]), itoa(k[stats.TeamB]), itoa(d[stats.TeamA]), itoa(d[stats.TeamB])})
 		}

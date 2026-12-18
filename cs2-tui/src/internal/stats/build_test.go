@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"fmt"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -332,8 +333,8 @@ func TestManualResults(t *testing.T) {
 	add := func(at time.Time, mm Manual) {
 		recs = append(recs, mm.RawLineRecord(at, len(recs)+1))
 	}
-	add(local(2026, 12, 19, 20, 30), Manual{Kind: ManualResultKind, Map: "de_inferno", ScoreA: 13, ScoreB: 2}) // covered by the log
-	add(local(2026, 12, 19, 23, 30), Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 7, ScoreB: 13})   // no log data
+	add(local(2026, 12, 19, 20, 30), Manual{Kind: ManualResultKind, Map: "de_inferno", ScoreA: 1, ScoreB: 3}) // covered by the log (3-1, swapped)
+	add(local(2026, 12, 19, 23, 30), Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 7, ScoreB: 13})  // no log data
 	add(local(2026, 12, 19, 23, 40), Manual{Kind: ManualResultKind, Map: "de_nuke", ScoreA: 1, ScoreB: 0})
 	add(local(2026, 12, 19, 23, 41), Manual{Kind: ManualCancelKind, ID: "de_nuke@2026-12-19T23:40:00"})
 	recs = append(recs, store.Record{Time: local(2026, 12, 19, 23, 42), Text: "LIELO_MANUAL result map=kapot"})
@@ -487,5 +488,84 @@ func TestRoundScope(t *testing.T) {
 	}
 	if got := m.Label(s); !strings.HasPrefix(got, "Ronde 2 – de_inferno 20:02 · Team A 3–1 Team B") {
 		t.Errorf("label %q", got)
+	}
+}
+
+func TestDirectoryTeamsMixedTieHalftime(t *testing.T) {
+	// spelers.ini says A={Martijn,Henk}, B={Klaas,Piet}, but the real teams
+	// are mixed: {Martijn,Klaas} vs {Henk,Piet}, so every vote is a tie.
+	// Group 1 wins all 4 rounds: after halftime it must still be the same
+	// team, giving 4-0 (not 2-2 or 0-4).
+	g := newGen(local(2026, 12, 19, 20, 0))
+	g.match("de_dust2", []gp{pM, pK}, []gp{pH, pP}, []bool{true, true, true, true}, true)
+	dir := PlayerDirectory{Players: map[uint32]DirEntry{
+		1001: {Team: TeamA}, 1002: {Team: TeamA}, 1003: {Team: TeamB}, 1004: {Team: TeamB},
+	}}
+	m := Build(g.recs, dir, Options{})
+	x := m.Matches[0]
+	if x.Rounds[0].CTTeam != TeamA {
+		t.Fatalf("round 1 CT team %s", x.Rounds[0].CTTeam)
+	}
+	for i, r := range x.Rounds {
+		if r.WinnerTeam != TeamA {
+			t.Errorf("round %d winner %s (CT=%s, %d-%d)", i+1, r.WinnerTeam, r.CTTeam, r.ScoreA, r.ScoreB)
+		}
+		if r.ScoreA != i+1 || r.ScoreB != 0 {
+			t.Errorf("round %d score %d-%d", i+1, r.ScoreA, r.ScoreB)
+		}
+	}
+	if x.ScoreA != 4 || x.ScoreB != 0 || x.Winner != TeamA {
+		t.Errorf("match %d-%d winner %s", x.ScoreA, x.ScoreB, x.Winner)
+	}
+	if x.Teams[HumanID(1001)] != TeamA || x.Teams[HumanID(1003)] != TeamA ||
+		x.Teams[HumanID(1002)] != TeamB || x.Teams[HumanID(1004)] != TeamB {
+		t.Errorf("teams %v", x.Teams)
+	}
+}
+
+func TestCacheConcurrentBuilds(t *testing.T) {
+	recs := fixtureRecords(t)
+	want := Build(recs, PlayerDirectory{}, Options{}).PlayerTable(Scope{Kind: ScopeWeekend})
+	c := NewCache()
+	done := make(chan []PlayerRow, 4)
+	for i := 0; i < 4; i++ {
+		go func() {
+			done <- BuildCached(recs, PlayerDirectory{}, Options{}, c).PlayerTable(Scope{Kind: ScopeWeekend})
+		}()
+	}
+	for i := 0; i < 4; i++ {
+		got := <-done
+		if len(got) != len(want) {
+			t.Fatalf("rows %d, want %d", len(got), len(want))
+		}
+		for j := range got {
+			if got[j].ID != want[j].ID || got[j].Stats.Kills != want[j].Stats.Kills || got[j].Stats.Damage != want[j].Stats.Damage {
+				t.Errorf("row %d: %+v, want %+v", j, got[j], want[j])
+			}
+		}
+	}
+}
+
+func TestManualSameMapOtherScoreStaysVisible(t *testing.T) {
+	// dust2 logged at 20:00 (3-1); a second dust2 at 21:30 has no log and is
+	// entered by hand with another score: it must count.
+	g := newGen(local(2026, 12, 19, 20, 0))
+	g.match("de_dust2", []gp{pM, pH}, []gp{pK, pP}, []bool{true, true, true, false}, true)
+	g.recs = append(g.recs, Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 13, ScoreB: 9}.RawLineRecord(local(2026, 12, 19, 21, 30), len(g.recs)+1))
+	g.recs = append(g.recs, Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 3, ScoreB: 1}.RawLineRecord(local(2026, 12, 19, 21, 0), len(g.recs)+1))
+	m := Build(g.recs, PlayerDirectory{}, Options{})
+	var vis, hidden []string
+	for _, x := range m.Matches {
+		if x.Status == StatusManual {
+			s := fmt.Sprintf("%d-%d", x.ScoreA, x.ScoreB)
+			if x.Hidden {
+				hidden = append(hidden, s)
+			} else {
+				vis = append(vis, s)
+			}
+		}
+	}
+	if fmt.Sprint(vis) != "[13-9]" || fmt.Sprint(hidden) != "[3-1]" {
+		t.Errorf("visible %v hidden %v", vis, hidden)
 	}
 }

@@ -51,7 +51,7 @@ func Summary(m *stats.Model) string {
 		return "*🎮 LieLoLan CS2*\nNog geen afgelopen wedstrijden.\n"
 	}
 	fmt.Fprintf(&b, "*🎮 LieLoLan CS2 – hele weekend*\n")
-	section(&b, m, stats.Scope{Kind: stats.ScopeWeekend}, len(days) > 1)
+	section(&b, m, stats.Scope{Kind: stats.ScopeWeekend}, false) // the day sections list the matches
 	for _, d := range days {
 		fmt.Fprintf(&b, "\n*📅 %s*\n", capitalize(stats.DayLabel(d)))
 		section(&b, m, stats.Scope{Kind: stats.ScopeDay, Day: d}, true)
