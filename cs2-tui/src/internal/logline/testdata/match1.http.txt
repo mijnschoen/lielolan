@@ -1,0 +1,224 @@
+12/19/2026 - 20:00:00.017 - Loading map "de_inferno"
+12/19/2026 - 20:00:02.017 - server_cvar: "mp_maxrounds" "4"
+12/19/2026 - 20:00:10.017 - "Martijn<2><[U:1:1001]><>" connected, address "192.168.1.10:27005"
+12/19/2026 - 20:00:10.054 - "Martijn<2><[U:1:1001]><>" entered the game
+12/19/2026 - 20:00:10.091 - "Martijn<2><[U:1:1001]>" switched from team <Unassigned> to <CT>
+12/19/2026 - 20:00:12.017 - "Henk<3><[U:1:1002]><>" connected, address "192.168.1.11:27005"
+12/19/2026 - 20:00:12.054 - "Henk<3><[U:1:1002]><>" entered the game
+12/19/2026 - 20:00:12.091 - "Henk<3><[U:1:1002]>" switched from team <Unassigned> to <CT>
+12/19/2026 - 20:00:14.017 - "Klaas<4><[U:1:1003]><>" connected, address "192.168.1.12:27005"
+12/19/2026 - 20:00:14.054 - "Klaas<4><[U:1:1003]><>" entered the game
+12/19/2026 - 20:00:14.091 - "Klaas<4><[U:1:1003]>" switched from team <Unassigned> to <TERRORIST>
+12/19/2026 - 20:00:16.017 - "Piet<5><[U:1:1004]><>" connected, address "192.168.1.13:27005"
+12/19/2026 - 20:00:16.054 - "Piet<5><[U:1:1004]><>" entered the game
+12/19/2026 - 20:00:16.091 - "Piet<5><[U:1:1004]>" switched from team <Unassigned> to <TERRORIST>
+12/19/2026 - 20:00:20.017 - "Bert<6><BOT><>" connected, address ""
+12/19/2026 - 20:00:20.054 - "Bert<6><BOT><>" entered the game
+12/19/2026 - 20:00:20.091 - "Bert<6><BOT>" switched from team <Unassigned> to <TERRORIST>
+12/19/2026 - 20:00:21.017 - World triggered "Game_Commencing"
+12/19/2026 - 20:01:00.017 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (damage "112") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:01:00.054 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] killed "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (headshot)
+12/19/2026 - 20:01:30.017 - "Henk<3><[U:1:1002]><CT>" say "gl hf"
+12/19/2026 - 20:01:31.017 - rcon from "192.168.1.10:51000": command "mp_warmup_end"
+--- POST ---
+12/19/2026 - 20:02:00.017 - World triggered "Match_Start" on "de_inferno"
+12/19/2026 - 20:02:00.054 - Starting Freeze period
+12/19/2026 - 20:02:00.091 - JSON_BEGIN{
+12/19/2026 - 20:02:00.128 - "name": "round_stats",
+12/19/2026 - 20:02:00.165 - "round_number" : "1",
+12/19/2026 - 20:02:00.202 - "score_t" : "0",
+12/19/2026 - 20:02:00.239 - "score_ct" : "0",
+12/19/2026 - 20:02:00.276 - "map" : "de_inferno",
+12/19/2026 - 20:02:00.313 - "server" : "LieLoLan",
+12/19/2026 - 20:02:00.350 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:02:00.387 - "players" : {
+12/19/2026 - 20:02:00.424 - "player_1" : "                1001,      3,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.461 - "player_2" : "                1002,      3,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.498 - "player_3" : "                1003,      2,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.535 - "player_4" : "                1004,      2,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.572 - "player_5" : "                   0,      2,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.609 - "player_6" : "                   0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:02:00.646 - }}JSON_END
+12/19/2026 - 20:02:15.017 - World triggered "Round_Start"
+12/19/2026 - 20:02:40.017 - "Martijn<2><[U:1:1001]><CT>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (damage "30") (damage_armor "5") (health "70") (armor "95") (hitgroup "chest")
+12/19/2026 - 20:02:41.017 - "Henk<3><[U:1:1002]><CT>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><TERRORIST>" [-760 610 -30] with "m4a1" (damage "140") (damage_armor "0") (health "0") (armor "95") (hitgroup "head")
+12/19/2026 - 20:02:41.054 - "Henk<3><[U:1:1002]><CT>" [-1100 520 -40] killed "Klaas<4><[U:1:1003]><TERRORIST>" [-760 610 -30] with "m4a1" (headshot)
+12/19/2026 - 20:02:41.091 - "Martijn<2><[U:1:1001]><CT>" assisted killing "Klaas<4><[U:1:1003]><TERRORIST>"
+12/19/2026 - 20:02:50.017 - "Piet<5><[U:1:1004]><TERRORIST>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "4") (health "73") (armor "96") (hitgroup "stomach")
+12/19/2026 - 20:02:55.017 - "Martijn<2><[U:1:1001]><CT>" [-1100 520 -40] attacked "Piet<5><[U:1:1004]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (damage "118") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:02:55.054 - "Martijn<2><[U:1:1001]><CT>" [-1100 520 -40] killed "Piet<5><[U:1:1004]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (headshot)
+12/19/2026 - 20:03:05.017 - "Bert<6><BOT><TERRORIST>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><CT>" [-760 610 -30] with "ak47" (damage "36") (damage_armor "6") (health "37") (armor "90") (hitgroup "chest")
+12/19/2026 - 20:03:06.017 - "Henk<3><[U:1:1002]><CT>" [-1100 520 -40] attacked "Bert<6><BOT><TERRORIST>" [-760 610 -30] with "m4a1" (damage "112") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:03:06.054 - "Henk<3><[U:1:1002]><CT>" [-1100 520 -40] killed "Bert<6><BOT><TERRORIST>" [-760 610 -30] with "m4a1" (headshot)
+12/19/2026 - 20:03:06.091 - Team "CT" triggered "SFUI_Notice_CTs_Win" (CT "1") (T "0")
+12/19/2026 - 20:03:06.128 - Team "CT" scored "1" with "2" players
+12/19/2026 - 20:03:06.165 - Team "TERRORIST" scored "0" with "3" players
+12/19/2026 - 20:03:06.202 - MatchStatus: Score: 1:0 on map "de_inferno" RoundsPlayed: 1
+12/19/2026 - 20:03:06.239 - World triggered "Round_End"
+12/19/2026 - 20:03:13.017 - Starting Freeze period
+12/19/2026 - 20:03:13.054 - JSON_BEGIN{
+12/19/2026 - 20:03:13.091 - "name": "round_stats",
+12/19/2026 - 20:03:13.128 - "round_number" : "2",
+12/19/2026 - 20:03:13.165 - "score_t" : "0",
+12/19/2026 - 20:03:13.202 - "score_ct" : "1",
+12/19/2026 - 20:03:13.239 - "map" : "de_inferno",
+12/19/2026 - 20:03:13.276 - "server" : "LieLoLan",
+12/19/2026 - 20:03:13.313 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:03:13.350 - "players" : {
+12/19/2026 - 20:03:13.387 - "player_1" : "                1001,      3,   3250,      1,      0,      1,    130, 100.00,   1.00,    130,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.424 - "player_2" : "                1002,      3,   3500,      2,      0,      0,    170, 100.00,   2.00,    170,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.461 - "player_3" : "                1003,      2,   1900,      0,      1,      0,      0,   0.00,   0.00,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.498 - "player_4" : "                1004,      2,   1900,      0,      1,      0,     27,   0.00,   0.00,     27,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.535 - "player_5" : "                   0,      2,   1900,      0,      1,      0,     36,   0.00,   0.00,     36,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.572 - "player_6" : "                   0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:03:13.609 - }}JSON_END
+12/19/2026 - 20:03:28.017 - World triggered "Round_Start"
+12/19/2026 - 20:03:40.017 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "4") (health "73") (armor "96") (hitgroup "chest")
+12/19/2026 - 20:03:40.054 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "4") (health "46") (armor "92") (hitgroup "chest")
+12/19/2026 - 20:03:41.017 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (damage "111") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:03:41.054 - "Klaas<4><[U:1:1003]><TERRORIST>" [-1100 520 -40] killed "Martijn<2><[U:1:1001]><CT>" [-760 610 -30] with "ak47" (headshot)
+12/19/2026 - 20:03:50.017 - "Piet<5><[U:1:1004]><TERRORIST>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><TERRORIST>" [-760 610 -30] with "hegrenade" (damage "100") (damage_armor "0") (health "0") (armor "100") (hitgroup "generic")
+12/19/2026 - 20:03:50.054 - "Piet<5><[U:1:1004]><TERRORIST>" [-1100 520 -40] killed "Klaas<4><[U:1:1003]><TERRORIST>" [-760 610 -30] with "hegrenade"
+12/19/2026 - 20:04:00.017 - "Bert<6><BOT><TERRORIST>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><CT>" [-760 610 -30] with "galilar" (damage "30") (damage_armor "5") (health "70") (armor "95") (hitgroup "chest")
+12/19/2026 - 20:04:02.017 - "Henk<3><[U:1:1002]><CT>" [-1100 520 -40] attacked "Piet<5><[U:1:1004]><TERRORIST>" [-760 610 -30] with "m4a1" (damage "33") (damage_armor "5") (health "67") (armor "95") (hitgroup "chest")
+12/19/2026 - 20:04:03.017 - "Piet<5><[U:1:1004]><TERRORIST>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><CT>" [-760 610 -30] with "ak47" (damage "109") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:04:03.054 - "Piet<5><[U:1:1004]><TERRORIST>" [-1100 520 -40] killed "Henk<3><[U:1:1002]><CT>" [-760 610 -30] with "ak47" (headshot)
+12/19/2026 - 20:04:03.091 - "Bert<6><BOT><TERRORIST>" assisted killing "Henk<3><[U:1:1002]><CT>"
+12/19/2026 - 20:04:03.128 - Team "TERRORIST" triggered "SFUI_Notice_Terrorists_Win" (CT "1") (T "1")
+12/19/2026 - 20:04:03.165 - Team "CT" scored "1" with "2" players
+12/19/2026 - 20:04:03.202 - Team "TERRORIST" scored "1" with "3" players
+12/19/2026 - 20:04:03.239 - MatchStatus: Score: 1:1 on map "de_inferno" RoundsPlayed: 2
+12/19/2026 - 20:04:03.276 - World triggered "Round_End"
+12/19/2026 - 20:04:08.017 - "Martijn<2><[U:1:1001]>" switched from team <CT> to <TERRORIST>
+12/19/2026 - 20:04:08.054 - "Henk<3><[U:1:1002]>" switched from team <CT> to <TERRORIST>
+12/19/2026 - 20:04:08.091 - "Klaas<4><[U:1:1003]>" switched from team <TERRORIST> to <CT>
+12/19/2026 - 20:04:08.128 - "Piet<5><[U:1:1004]>" switched from team <TERRORIST> to <CT>
+12/19/2026 - 20:04:08.165 - "Bert<6><BOT>" switched from team <TERRORIST> to <CT>
+12/19/2026 - 20:04:20.017 - Starting Freeze period
+12/19/2026 - 20:04:20.054 - JSON_BEGIN{
+12/19/2026 - 20:04:20.091 - "name": "round_stats",
+12/19/2026 - 20:04:20.128 - "round_number" : "3",
+12/19/2026 - 20:04:20.165 - "score_t" : "1",
+12/19/2026 - 20:04:20.202 - "score_ct" : "1",
+--- POST ---
+12/19/2026 - 20:04:20.239 - "map" : "de_inferno",
+12/19/2026 - 20:04:20.276 - "server" : "LieLoLan",
+12/19/2026 - 20:04:20.313 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:04:20.350 - "players" : {
+12/19/2026 - 20:04:20.387 - "player_1" : "                1001,      2,   3350,      1,      1,      1,    130, 100.00,   1.00,     65,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.424 - "player_2" : "                1002,      2,   3900,      2,      1,      0,    203, 100.00,   2.00, 101.50,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.461 - "player_3" : "                1003,      3,   5450,      1,      2,      0,    100, 100.00,   0.50,     50,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.498 - "player_4" : "                1004,      3,   4200,      0,      1,      0,     97, 100.00,   0.00,  48.50,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.535 - "player_5" : "                   0,      3,   5150,      0,      1,      1,     66,   0.00,   0.00,     33,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.572 - "player_6" : "                   0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:04:20.609 - }}JSON_END
+12/19/2026 - 20:04:35.017 - World triggered "Round_Start"
+12/19/2026 - 20:04:45.017 - "Henk<3><[U:1:1002]><TERRORIST>" blinded for 1.50 by "Klaas<4><[U:1:1003]><CT>" from flashbang entindex 412
+12/19/2026 - 20:04:47.017 - "Klaas<4><[U:1:1003]><CT>" [400 -200 300] committed suicide with "world"
+12/19/2026 - 20:04:55.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Piet<5><[U:1:1004]><CT>" [-760 610 -30] with "ak47" (damage "40") (damage_armor "6") (health "60") (armor "94") (hitgroup "chest")
+12/19/2026 - 20:04:56.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Piet<5><[U:1:1004]><CT>" [-760 610 -30] with "ak47" (damage "143") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:04:56.054 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] killed "Piet<5><[U:1:1004]><CT>" [-760 610 -30] with "ak47" (headshot penetrated)
+12/19/2026 - 20:05:00.017 - "Bert<6><BOT><CT>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><TERRORIST>" [-760 610 -30] with "m4a1" (damage "23") (damage_armor "4") (health "77") (armor "96") (hitgroup "chest")
+12/19/2026 - 20:05:01.017 - "Henk<3><[U:1:1002]><TERRORIST>" [-1100 520 -40] attacked "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "5") (health "73") (armor "95") (hitgroup "chest")
+12/19/2026 - 20:05:02.017 - "Henk<3><[U:1:1002]><TERRORIST>" [-1100 520 -40] attacked "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "5") (health "46") (armor "90") (hitgroup "chest")
+12/19/2026 - 20:05:03.017 - "Henk<3><[U:1:1002]><TERRORIST>" [-1100 520 -40] attacked "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (damage "27") (damage_armor "5") (health "19") (armor "85") (hitgroup "chest")
+12/19/2026 - 20:05:04.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (damage "36") (damage_armor "5") (health "0") (armor "80") (hitgroup "chest")
+12/19/2026 - 20:05:04.054 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] killed "Bert<6><BOT><CT>" [-760 610 -30] with "ak47"
+12/19/2026 - 20:05:04.091 - "Henk<3><[U:1:1002]><TERRORIST>" assisted killing "Bert<6><BOT><CT>"
+12/19/2026 - 20:05:04.128 - Team "TERRORIST" triggered "SFUI_Notice_Terrorists_Win" (CT "1") (T "2")
+12/19/2026 - 20:05:04.165 - Team "CT" scored "1" with "3" players
+12/19/2026 - 20:05:04.202 - Team "TERRORIST" scored "2" with "2" players
+12/19/2026 - 20:05:04.239 - MatchStatus: Score: 1:2 on map "de_inferno" RoundsPlayed: 3
+12/19/2026 - 20:05:04.276 - World triggered "Round_End"
+12/19/2026 - 20:05:11.017 - Starting Freeze period
+12/19/2026 - 20:05:11.054 - JSON_BEGIN{
+12/19/2026 - 20:05:11.091 - "name": "round_stats",
+12/19/2026 - 20:05:11.128 - "round_number" : "4",
+12/19/2026 - 20:05:11.165 - "score_t" : "2",
+12/19/2026 - 20:05:11.202 - "score_ct" : "1",
+12/19/2026 - 20:05:11.239 - "map" : "de_inferno",
+12/19/2026 - 20:05:11.276 - "server" : "LieLoLan",
+12/19/2026 - 20:05:11.313 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:05:11.350 - "players" : {
+12/19/2026 - 20:05:11.387 - "player_1" : "                1001,2.000000,5600.000000,3.000000,1.000000,1.000000,249.000000,66.670000,3.000000,83.000000,1.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.424 - "player_2" : "                1002,2.000000,5800.000000,2.000000,1.000000,1.000000,284.000000,100.000000,2.000000,94.670000,1.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.461 - "player_3" : "                1003,3.000000,6900.000000,1.000000,3.000000,0.000000,100.000000,100.000000,0.330000,33.330000,1.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.498 - "player_4" : "                1004,3.000000,5600.000000,0.000000,2.000000,0.000000,97.000000,100.000000,0.000000,32.330000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.535 - "player_5" : "                   0,3.000000,6600.000000,0.000000,2.000000,1.000000,89.000000,0.000000,0.000000,29.670000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.572 - "player_6" : "                   0,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000,0.000000"
+12/19/2026 - 20:05:11.609 - }}JSON_END
+12/19/2026 - 20:05:26.017 - World triggered "Round_Start"
+12/19/2026 - 20:05:40.017 - "Klaas<4><[U:1:1003]><CT>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (damage "25") (damage_armor "4") (health "75") (armor "96") (hitgroup "stomach")
+12/19/2026 - 20:05:41.017 - "Klaas<4><[U:1:1003]><CT>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (damage "104") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:05:41.054 - "Klaas<4><[U:1:1003]><CT>" [-1100 520 -40] killed "Henk<3><[U:1:1002]><TERRORIST>" [-760 610 -30] with "m4a1_silencer" (headshot)
+12/19/2026 - 20:05:45.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><CT>" [-760 610 -30] with "ak47" (damage "36") (damage_armor "5") (health "64") (armor "95") (hitgroup "chest")
+12/19/2026 - 20:05:45.054 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><CT>" [-760 610 -30] with "ak47" (damage "36") (damage_armor "5") (health "28") (armor "90") (hitgroup "chest")
+12/19/2026 - 20:05:46.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><CT>" [-760 610 -30] with "ak47" (damage "36") (damage_armor "5") (health "0") (armor "85") (hitgroup "chest")
+12/19/2026 - 20:05:46.054 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] killed "Klaas<4><[U:1:1003]><CT>" [-760 610 -30] with "ak47"
+12/19/2026 - 20:05:50.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (damage "111") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:05:50.054 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] killed "Bert<6><BOT><CT>" [-760 610 -30] with "ak47" (headshot)
+12/19/2026 - 20:05:52.017 - "Martijn<2><[U:1:1001]><TERRORIST>" triggered "Planted_The_Bomb" at bombsite A
+12/19/2026 - 20:06:32.017 - "Piet<5><[U:1:1004]><CT>" [-760 610 -30] was killed by the bomb.
+12/19/2026 - 20:06:32.054 - Team "TERRORIST" triggered "SFUI_Notice_Target_Bombed" (CT "1") (T "3")
+12/19/2026 - 20:06:32.091 - Team "CT" scored "1" with "3" players
+12/19/2026 - 20:06:32.128 - Team "TERRORIST" scored "3" with "2" players
+12/19/2026 - 20:06:32.165 - MatchStatus: Score: 1:3 on map "de_inferno" RoundsPlayed: 4
+12/19/2026 - 20:06:32.202 - World triggered "Round_End"
+12/19/2026 - 20:06:32.239 - Game Over: competitive mg_active de_inferno score 1:3 after 5 min
+12/19/2026 - 20:06:40.017 - "Console<0>" say "Stem: !1 = de_dust2, !2 = de_mirage"
+12/19/2026 - 20:06:45.017 - "Piet<5><[U:1:1004]><CT>" say "!1"
+12/19/2026 - 20:06:45.054 - "Piet<5><[U:1:1004]><CT>" say "!1"
+12/19/2026 - 20:06:46.017 - "Klaas<4><[U:1:1003]><CT>" say_team "!2"
+12/19/2026 - 20:06:46.054 - "Martijn<2><[U:1:1001]><TERRORIST>" say "!2"
+12/19/2026 - 20:07:00.017 - rcon from "192.168.1.10:51000": command "mp_restartgame 1"
+12/19/2026 - 20:07:00.054 - World triggered "Restart_Round_(1_second)"
+12/19/2026 - 20:07:01.017 - World triggered "Match_Start" on "de_inferno"
+12/19/2026 - 20:07:01.054 - Starting Freeze period
+12/19/2026 - 20:07:01.091 - JSON_BEGIN{
+12/19/2026 - 20:07:01.128 - "name": "round_stats",
+12/19/2026 - 20:07:01.165 - "round_number" : "1",
+12/19/2026 - 20:07:01.202 - "score_t" : "0",
+12/19/2026 - 20:07:01.239 - "score_ct" : "0",
+12/19/2026 - 20:07:01.276 - "map" : "de_inferno",
+12/19/2026 - 20:07:01.313 - "server" : "LieLoLan",
+12/19/2026 - 20:07:01.350 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:07:01.387 - "players" : {
+12/19/2026 - 20:07:01.424 - "player_1" : "                1001,      2,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.461 - "player_2" : "                1002,      2,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.498 - "player_3" : "                1003,      3,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.535 - "player_4" : "                1004,      3,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.572 - "player_5" : "                   0,      3,    800,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.609 - "player_6" : "                   0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:01.646 - }}JSON_END
+12/19/2026 - 20:07:16.017 - World triggered "Round_Start"
+12/19/2026 - 20:07:30.017 - "Klaas<4><[U:1:1003]><CT>" [-1100 520 -40] attacked "Henk<3><[U:1:1002]><TERRORIST>" [-760 610 -30] with "usp_silencer" (damage "120") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:07:30.054 - "Klaas<4><[U:1:1003]><CT>" [-1100 520 -40] killed "Henk<3><[U:1:1002]><TERRORIST>" [-760 610 -30] with "usp_silencer" (headshot)
+12/19/2026 - 20:07:35.017 - "Piet<5><[U:1:1004]><CT>" [-1100 520 -40] attacked "Martijn<2><[U:1:1001]><TERRORIST>" [-760 610 -30] with "usp_silencer" (damage "100") (damage_armor "0") (health "0") (armor "100") (hitgroup "head")
+12/19/2026 - 20:07:35.054 - "Piet<5><[U:1:1004]><CT>" [-1100 520 -40] killed "Martijn<2><[U:1:1001]><TERRORIST>" [-760 610 -30] with "usp_silencer" (headshot)
+12/19/2026 - 20:07:35.091 - Team "CT" triggered "SFUI_Notice_CTs_Win" (CT "1") (T "0")
+12/19/2026 - 20:07:35.128 - Team "CT" scored "1" with "3" players
+12/19/2026 - 20:07:35.165 - Team "TERRORIST" scored "0" with "2" players
+12/19/2026 - 20:07:35.202 - MatchStatus: Score: 1:0 on map "de_inferno" RoundsPlayed: 1
+12/19/2026 - 20:07:35.239 - World triggered "Round_End"
+12/19/2026 - 20:07:42.017 - Starting Freeze period
+12/19/2026 - 20:07:42.054 - JSON_BEGIN{
+12/19/2026 - 20:07:42.091 - "name": "round_stats",
+12/19/2026 - 20:07:42.128 - "round_number" : "2",
+12/19/2026 - 20:07:42.165 - "score_t" : "0",
+12/19/2026 - 20:07:42.202 - "score_ct" : "1",
+12/19/2026 - 20:07:42.239 - "map" : "de_inferno",
+12/19/2026 - 20:07:42.276 - "server" : "LieLoLan",
+12/19/2026 - 20:07:42.313 - "fields" : "             accountid,   team,  money,  kills, deaths,assists,    dmg,    hsp,    kdr,    adr,    mvp,     ef,     ud,     3k,     4k,     5k,clutchk, firstk,pistolk,sniperk, blindk,  bombk,firedmg,uniquek,  dinks,chickenk"
+12/19/2026 - 20:07:42.350 - "players" : {
+12/19/2026 - 20:07:42.387 - "player_1" : "                1001,      2,   1900,      0,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.424 - "player_2" : "                1002,      2,   1900,      0,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.461 - "player_3" : "                1003,      3,   3250,      1,      0,      0,    100, 100.00,   1.00,    100,      1,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.498 - "player_4" : "                1004,      3,   3250,      1,      0,      0,    100, 100.00,   1.00,    100,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.535 - "player_5" : "                   0,      3,   3250,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.572 - "player_6" : "                   0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0,      0"
+12/19/2026 - 20:07:42.609 - }}JSON_END
+12/19/2026 - 20:07:57.017 - World triggered "Round_Start"
+12/19/2026 - 20:08:05.017 - "Martijn<2><[U:1:1001]><TERRORIST>" [-1100 520 -40] attacked "Klaas<4><[U:1:1003]><CT>" [-760 610 -30] with "glock" (damage "50") (damage_armor "0") (health "50") (armor "100") (hitgroup "chest")
+12/19/2026 - 20:08:10.017 - rcon from "192.168.1.10:51000": command "mp_restartgame 1"
+12/19/2026 - 20:08:10.054 - World triggered "Restart_Round_(1_second)"
+12/19/2026 - 20:08:20.017 - Loading map "de_dust2"
