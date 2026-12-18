@@ -164,3 +164,55 @@ Grotendeels ja. De opbouw is helder (starten, SmartScreen, rollen, toetsen per s
 - **R5 – logstroom-wachter** (`ui/streamwatch.go`): elke 15 s; rol stats, RCON verbonden, geen actie bezig, > 90 s geen HTTP-post (of sinds de start) → `status`; bij spelers (of onbekend formaat) logsetup opnieuw, max. 1× per 2 min, eigen goroutine, melding in het Log. Tests met rcontest (`SetStatus` toegevoegd) en een nepklok via `checkStream(now)`, plus een goroutine-test met korte intervallen.
 - **LEESMIJ:** blok "Vier regels voor de LAN" bovenaan (rol, W bij comp, geen stats bij DM/AR, L na een wissel buiten de tool / automatisch herstel), standaardrol, "Logbestanden bij start", uitleg "mogelijke verdubbeling", thuistest vervangen door de 12-puntenlijst hierboven (kort). BOM en CRLF behouden.
 - Niet gedaan (buiten opdracht): R6–R11.
+
+## Controle herstel
+(18-12-2026, controle-agent, op commit `49baa25`. Er is geen code gewijzigd.)
+
+**Uitkomst: niets blokkerend.** `./build.sh all` is groen (vet, tests, exe 10,2 MB, zip, versie `20261218-49baa25`). `go test -race -count=1 ./...` is ook groen.
+
+### Kruisbron-vangnet (`store.Append`)
+- **Idempotent na een herstart: ja.** `claimed` en `skipKeys` worden niet opgeslagen; na een herstart begint de koppeling leeg. Toch kan een herimport niet dubbel tellen:
+  - Een regel die eerder als tweeling is overgeslagen, staat niet in `events.jsonl`.
+  - Bij de herimport vindt zo'n regel dezelfde, nu weer vrije partner van de andere bron.
+  - Exacte sleuteltweelingen binnen dezelfde batch claimen hun partner eerst (pass 1).
+  - Een bestand wordt per bestand in één `Append` ingelezen.
+  - De HTTP-stroom speelt na een herstart niets opnieuw af. Doet CS2 dat via een retry toch, dan is het een exacte dubbel of vindt de regel de opgeslagen bestandsregel als vrije partner.
+- **Eigen controle met een kopie van de module in de scratchpad:**
+  - Opzet: 100k HTTP-regels met ms-tijd, in batches van 10. Daarna als bestand opnieuw ingelezen, met de tijd *afgerond* op de seconde (± de helft van de regels verschuift 1 s). Dat drie keer, telkens na een herstart (`OpenServer` opnieuw).
+  - Resultaat: steeds 0 toegevoegd, 50 000 vangnet-overslagen en lengte 100 000.
+  - Tijden: laden 0,4–0,7 s, herimport 0,26–0,34 s. Dat is geen merkbare O(n²).
+- **mag – grens van de gulzige koppeling.** De koppeling neemt de dichtstbijzijnde partner eerst en is één-op-één. Daardoor gaat ze mis bij veel identieke regels per seconde, of bij een verschuiving van 2 s:
+  - Kunstmatige stresstest: één tekst 25 000× (≈ 7× per seconde, afgerond). Bij de eerste herimport kwamen er **3 regels bij**; daarna bleef het stabiel.
+  - Die herimport kostte 0,8–1,5 s, door de lineaire scan over `byText` per tekst.
+  - In echte CS2-logs komt zo'n dichtheid niet voor: kills en schade hebben coördinaten en HP, en Round_Start/End liggen seconden uit elkaar.
+  - Wel een restrisico bij een **verschuiving van 2 s** met dezelfde tekst 1 s uit elkaar (H 10/11, F 12/13 → F13 vindt niets).
+  - Het vangnet helpt niet bij een tijdzone- of klokverschil van meer dan 2 s tussen bestand en stroom. Dan telt alles dubbel en vangt alleen de diagnose (R1b) het op. Thuistest punt 4 blijft dus verplicht.
+- **Ten onrechte weggooien:** dit kan alleen als dezelfde tekst binnen ±2 s *uitsluitend* in het bestand staat en de andere *uitsluitend* in de stroom. Dat gebeurt in de praktijk alleen aan de rand van een gat (tool dicht of herstart).
+  - Kills, `attacked` en `threw` hebben coördinaten en HP en botsen niet.
+  - Botsen kan wel bij `purchased`, `assisted killing`, `say` en de vaste `round_stats`-JSON-regels (`JSON_BEGIN{`, `}}JSON_END`).
+  - Geen van die regels telt mee in K/D/ADR. Twee identieke `say !N` binnen 2 s: de laatste stem telt toch. Aanvaardbaar.
+- **mag – volgorde binnen een seconde.** Bij een overgeslagen tweeling zet `batch[k] = s.recs[idx].Ord` de Ord van de partner als `prev`. Die partner kan in een andere seconde staan. Een nieuwe regel direct erna, in dezelfde seconde, kan daardoor vóór eerdere opgeslagen regels van die seconde gesorteerd worden.
+  - Dit speelt alleen bij een mix van nieuwe en overgeslagen regels in één seconde, dus aan de rand van een gat.
+  - Herstel: `prev` niet zetten (of op NaN) bij een vangnet-overslag.
+- **Thread-safety:** in orde. Alle nieuwe velden (`keyIdx`, `byText`, `claimed`, `skipKeys`, `crossSk`) worden alleen onder `s.mu` gebruikt. De uitzondering is `load`, maar die draait vóór de eerste gelijktijdige toegang. `recs` wordt nooit herordend, dus de int32-indexen blijven geldig. `commitSkips` wordt pas na een geslaagde fsync uitgevoerd, of als er niets is toe te voegen. Een schrijffout laat de koppelingen dus ongemoeid.
+- **Diagnose R1b:** de controle is passend. Een kill-tekst (met coördinaten) uit beide bronnen is een echte dubbel. "Slachtoffer twee keer dood in een ronde met beide bronnen" kan vals alarm geven in respawn-modi aan de rand van een gat; dat is aanvaardbaar.
+
+### Overige punten
+- **R2 – in orde.**
+  - De modus wordt afgeleid uit `rcon from` (`game_type`/`game_mode`), `server_cvar`, `Game Over: <mode>` en `ar_*`.
+  - `ffa` blijft over mapwissels heen staan. Dat is terecht, want de cvar blijft ook staan. `$Reset` zet `mp_teammates_are_enemies 0`, dus na een volgende modus gaat het weer uit.
+  - **mag (test thuis):** niet geverifieerd is of CS2 een lange rcon-opdracht volledig logt. Wordt de regel afgekapt, dan mist de afleiding `game_mode`/`teammates` aan het eind. Gevolg: DM wordt alleen herkend via `Game Over: deathmatch`, en tot dan zijn FFA-kills teamkills (DM telt toch niet).
+- **R3 – in orde op de host.**
+  - Een .bat-ini zonder `Role` krijgt via [H] in de .bat `Server=127.0.0.1`. De tool ziet dat als lokaal en kiest `stats`. Bij een eigen LAN-IP geeft `net.InterfaceAddrs` ook `stats`. Bij een IP van een andere pc wordt het `bediening`.
+  - De afgeleide rol wordt bij de eerstvolgende opslag vast in de ini geschreven.
+  - **mag:** [H] in de *tool* zet wel `Server=127.0.0.1`, maar niet `Role=stats`. Dat is anders dan het herstelvoorstel in de review. Een pc met een eerder opgeslagen `Role=bediening` die host wordt, krijgt dus geen stats. F5 toont dan wel de grijze rolregel, maar geen rode waarschuwing. Herstel: in `StartServer` ook `c.Role = config.RoleStats` zetten, met een melding.
+- **R4 – in orde.** Na Game Over geldt `phaseUnknown`. Een impliciete wedstrijd zonder beëindigde ronde wordt bij Match_Start weggegooid. Beide gevallen zijn getest.
+- **R5 – in orde.**
+  - De controle draait in een eigen goroutine en `status` heeft een time-out van 10 s, dus de UI blokkeert niet.
+  - Er wordt pas iets gedaan na 90 s stilte, en hooguit 1× per 2 min.
+  - Bij 0 spelers wordt niets verstuurd en komt er geen melding.
+  - `lastResend` wordt alleen in die goroutine gebruikt.
+  - **mag:**
+    - Bij een lege server en een stille stroom gaat er elke 15 s een `status` via RCON. Die verschijnt als `rcon from`-regel in het serverlog en is verder onschadelijk.
+    - Bij een onbekend statusformaat, of alleen bots (die soms worden weggekickt en de server laten slapen), komt er elke 2 min een rode Log-regel.
+- **LEESMIJ – in orde.** UTF-8 met BOM, CRLF op alle 231 regels; het blok "Vier regels voor de LAN" staat bovenaan.
