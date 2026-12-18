@@ -100,10 +100,10 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 | stap | status | agent-tokens | controle | opmerking |
 |---|---|---|---|---|
 | 0 setup | ✅ 18-12 | – (director) | build linux+windows ok | Go 1.27.5 (mise), bubbletea v2.4.1, lipgloss v2.1.1, bubbles v2.2.2; exe 4,6 MB |
-| 1 logline | ☐ | | | |
+| 1 logline | ✅ 18-12 | 118k bouw + 93k controle + herstel | ok, 0 blokkerend; 1 moet (chat-spoofing) → herstel-agent | 15 tests; gouden totalen nagerekend in Python |
 | 2 store+ingest | ☐ | | | |
 | 3 stats+export | ☐ | | | |
-| 4 rcon+presets+control+config | ☐ | | | |
+| 4 rcon+presets+control+config | 🔧 18-12 | 151k bouw | controle loopt | parallel in worktree (branch worktree-agent-a2659…); 27 tests |
 | 5 server | ☐ | | | |
 | 6 TUI basis | ☐ | | | |
 | A mijlpaal | ☐ | | | |
