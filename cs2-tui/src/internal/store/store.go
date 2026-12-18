@@ -339,6 +339,25 @@ func (s *Store) All() []Record {
 	return append([]Record(nil), s.sorted...)
 }
 
+// Since returns a copy of the records with Seq > seq, in arrival order
+// (cheap: for live watchers such as the chat vote and the demo recorder).
+func (s *Store) Since(seq int64) []Record {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := sort.Search(len(s.recs), func(i int) bool { return s.recs[i].Seq > seq })
+	return append([]Record(nil), s.recs[i:]...)
+}
+
+// LastSeq returns the Seq of the newest record (0 = empty store).
+func (s *Store) LastSeq() int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.recs) == 0 {
+		return 0
+	}
+	return s.recs[len(s.recs)-1].Seq
+}
+
 // Len returns the number of stored records.
 func (s *Store) Len() int {
 	s.mu.Lock()

@@ -74,6 +74,8 @@ func (m *Model) render() string {
 			body = m.settingsLines()
 		case TabLog:
 			body = m.logLines(bodyH)
+		case TabVote:
+			body = m.voteLines()
 		}
 	}
 	if len(body) > bodyH {
@@ -100,18 +102,20 @@ func (m *Model) helpLine() string {
 			return "typ of plak   Enter = ok   Esc = annuleren   Ctrl+U = leegmaken"
 		}
 	}
-	common := "Tab/F1-F6 = scherm   E = export   Q = afsluiten"
+	common := "Tab/F1-F7 = scherm   E = export   Q = afsluiten"
 	switch m.tab {
 	case TabControl:
 		return "letter/cijfer = actie   " + common
 	case TabStats:
-		return "links/rechts = soort   op/neer = welke   T = spelers/teams   S = sorteren   O = volgorde   " + common
+		return "links/rechts = soort   op/neer = welke   T = spelers/teams   S = sorteren   O = volgorde   M = handmatige uitslag   X = intrekken   " + common
 	case TabPlayers:
 		return "op/neer   A/B/X = team   N = naam   + = toevoegen   D = weg   1/2 = teamnaam   " + common
 	case TabSettings:
-		return "op/neer   Enter = wijzigen   L = logsetup opnieuw   Tab/F1-F6 = scherm   Q = afsluiten"
+		return "op/neer   Enter = wijzigen   L = logsetup opnieuw   Tab/F1-F7 = scherm   Q = afsluiten"
 	case TabLog:
 		return "I = logbestanden opnieuw inlezen   L = logsetup opnieuw   " + common
+	case TabVote:
+		return m.voteHelp()
 	}
 	return common
 }

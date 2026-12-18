@@ -17,6 +17,7 @@ import (
 	"lielolan/cs2tui/internal/presets"
 	"lielolan/cs2tui/internal/server"
 	"lielolan/cs2tui/internal/stats"
+	"lielolan/cs2tui/internal/vote"
 )
 
 // Screens (tabs).
@@ -27,10 +28,11 @@ const (
 	TabPlayers
 	TabSettings
 	TabLog
+	TabVote
 )
 
-// TabNames are the tab titles (F1..F6).
-var TabNames = []string{"Bediening", "Live", "Statistieken", "Spelers", "Instellingen", "Log"}
+// TabNames are the tab titles (F1..F7).
+var TabNames = []string{"Bediening", "Live", "Statistieken", "Spelers", "Instellingen", "Log", "Stemming"}
 
 type tickMsg time.Time
 
@@ -85,6 +87,8 @@ type Model struct {
 
 	plSel  int
 	setSel int
+
+	vs voteScreen // Stemming
 }
 
 var scopeKinds = []stats.ScopeKind{stats.ScopeMatch, stats.ScopeRound, stats.ScopeSeries, stats.ScopeDay, stats.ScopeWeekend}
@@ -203,7 +207,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	case "shift+tab":
 		m.tab = (m.tab + len(TabNames) - 1) % len(TabNames)
 		return nil
-	case "f1", "f2", "f3", "f4", "f5", "f6":
+	case "f1", "f2", "f3", "f4", "f5", "f6", "f7":
 		m.tab = int(s[1] - '1')
 		return nil
 	case "q", "Q":
@@ -225,6 +229,8 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		return m.settingsKey(s)
 	case TabLog:
 		return m.logKey(strings.ToLower(s))
+	case TabVote:
+		return m.voteKey(s)
 	}
 	return nil
 }
@@ -331,6 +337,13 @@ func (m *Model) pickMap(title string, maps []string, rec int, then func(mapName 
 func (m *Model) controlKey(s string) tea.Cmd {
 	a, c := m.app, m.app.Ctrl
 	simple := func(label string, f func(ctx context.Context) (string, error)) tea.Cmd { return m.run(label, f) }
+	// track remembers mode and map after a successful switch (for the vote).
+	track := func(o vote.Option, err error) (string, error) {
+		if err == nil {
+			a.SetCurrent(o)
+		}
+		return "", err
+	}
 	switch s {
 	case "h":
 		m.confirm("Server starten op DEZE pc? (CS2 moet hier geïnstalleerd zijn)", func() tea.Cmd {
@@ -354,15 +367,15 @@ func (m *Model) controlKey(s string) tea.Cmd {
 				p := m.progress()
 				switch s {
 				case "1":
-					return "", c.Competitive(ctx, 24, mp, p)
+					return track(vote.Option{ModeKey: "1", Map: mp}, c.Competitive(ctx, 24, mp, p))
 				case "2":
-					return "", c.Competitive(ctx, 16, mp, p)
+					return track(vote.Option{ModeKey: "2", Map: mp}, c.Competitive(ctx, 16, mp, p))
 				case "3":
-					return "", c.ArmsRace(ctx, mp, p)
+					return track(vote.Option{ModeKey: "3", Map: mp}, c.ArmsRace(ctx, mp, p))
 				case "4":
-					return "", c.Deathmatch(ctx, mp, p)
+					return track(vote.Option{ModeKey: "4", Map: mp}, c.Deathmatch(ctx, mp, p))
 				default:
-					return "", c.Wingman(ctx, mp, p)
+					return track(vote.Option{ModeKey: "6", Map: mp}, c.Wingman(ctx, mp, p))
 				}
 			})
 		})
@@ -375,7 +388,7 @@ func (m *Model) controlKey(s string) tea.Cmd {
 			o := presets.Fun[i]
 			m.pickMap("Map voor "+o.Name, presets.ModeFun.Maps, presets.ModeFun.Rec, func(mp string) tea.Cmd {
 				return m.run("Fun-ronde "+o.Name+" op "+mp, func(ctx context.Context) (string, error) {
-					return "", c.Fun(ctx, o.Key, mp, m.progress())
+					return track(vote.Option{ModeKey: "5", Map: mp, FunKey: o.Key}, c.Fun(ctx, o.Key, mp, m.progress()))
 				})
 			})
 			return nil
@@ -386,7 +399,7 @@ func (m *Model) controlKey(s string) tea.Cmd {
 			n := 4 + i
 			m.pickMap(fmt.Sprintf("Retakes (%d spelers): map", n), presets.MapsRetake, presets.RecRetake, func(mp string) tea.Cmd {
 				return m.run(fmt.Sprintf("Retakes %d op %s", n, mp), func(ctx context.Context) (string, error) {
-					return "", c.Retakes(ctx, n, mp, m.progress())
+					return track(vote.Option{ModeKey: "7", Map: mp, Players: n}, c.Retakes(ctx, n, mp, m.progress()))
 				})
 			})
 			return nil
@@ -491,7 +504,54 @@ func (m *Model) statsKey(s string) {
 		m.stSort = (m.stSort + len(playerCols) - 1) % len(playerCols)
 	case "o":
 		m.stAsc = !m.stAsc
+	case "m", "M":
+		m.manualResultDialog()
+	case "x", "X":
+		m.cancelManualDialog()
 	}
+}
+
+// manualResultDialog asks for a manual match result (LIELO_MANUAL line).
+func (m *Model) manualResultDialog() {
+	m.input("Handmatige uitslag: map scoreA scoreB [uu:mm], bijv. de_dust2 13 9 of de_dust2 13 9 21:30", "", func(t string) tea.Cmd {
+		if t == "" {
+			return nil
+		}
+		mp, sa, sb, at, err := ParseManualInput(t, time.Now())
+		if err == nil {
+			err = m.app.AddManualResult(mp, sa, sb, at)
+		}
+		if err != nil {
+			m.flash = "Niet opgeslagen: " + err.Error()
+			return nil
+		}
+		m.flash = fmt.Sprintf("Handmatige uitslag %s %d-%d opgeslagen (telt alleen als er geen logdata van die wedstrijd is).", mp, sa, sb)
+		return m.rebuildCmd(true)
+	})
+}
+
+// cancelManualDialog withdraws the selected manual result (match scope).
+func (m *Model) cancelManualDialog() {
+	sc, ok := m.currentScope()
+	if !ok || m.sm == nil || sc.MatchID == "" {
+		m.flash = "Kies eerst een handmatige uitslag (soort wedstrijd)."
+		return
+	}
+	for _, x := range m.sm.Matches {
+		if x.ID == sc.MatchID && x.Status == stats.StatusManual {
+			id := x.ID
+			m.confirm("Handmatige uitslag "+id+" intrekken?", func() tea.Cmd {
+				if err := m.app.CancelManualResult(id, time.Now()); err != nil {
+					m.flash = "Intrekken mislukt: " + err.Error()
+					return nil
+				}
+				m.flash = "Ingetrokken."
+				return m.rebuildCmd(true)
+			})
+			return
+		}
+	}
+	m.flash = "Deze wedstrijd is geen handmatige uitslag."
 }
 
 // currentScope returns the selected scope (the newest when out of range).
@@ -677,7 +737,7 @@ var settingFields = []settingField{
 	{"ListenPort", "Luisterpoort", "poort van de logontvanger, standaard 27080"},
 	{"ListenHost", "Adres in log-URL", "leeg = automatisch"},
 	{"Secret", "Geheim", "geheim pad in de log-URL (letters en cijfers)"},
-	{"Demo", "Demo opnemen", "nog zonder functie (komt in stap 7)"},
+	{"Demo", "Demo opnemen", "aan: tv_enable 1 bij de volgende wissel, tv_record bij Match_Start, tv_stoprecord bij Game Over (test thuis)"},
 	{"DataDir", "Datamap", "geldt na herstart van de tool"},
 }
 

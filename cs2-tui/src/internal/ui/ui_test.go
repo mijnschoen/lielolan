@@ -100,13 +100,13 @@ func TestTabSwitch(t *testing.T) {
 	if press(m, "tab"); m.Tab() != TabLive {
 		t.Fatalf("tab: %d", m.Tab())
 	}
-	if press(m, "shift+tab", "shift+tab"); m.Tab() != TabLog {
+	if press(m, "shift+tab", "shift+tab"); m.Tab() != TabVote { // Stemming is the last tab (F7)
 		t.Fatalf("shift+tab: %d", m.Tab())
 	}
 	if press(m, "f3"); m.Tab() != TabStats {
 		t.Fatalf("f3: %d", m.Tab())
 	}
-	press(m, "tab", "tab", "tab", "tab") // → Bediening
+	press(m, "tab", "tab", "tab", "tab", "tab") // → Bediening
 	if m.Tab() != TabControl {
 		t.Fatalf("rond: %d", m.Tab())
 	}

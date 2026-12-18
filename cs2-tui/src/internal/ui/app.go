@@ -22,17 +22,19 @@ import (
 	"lielolan/cs2tui/internal/server"
 	"lielolan/cs2tui/internal/stats"
 	"lielolan/cs2tui/internal/store"
+	"lielolan/cs2tui/internal/vote"
 )
 
 // Options configures NewApp (command line flags).
 type Options struct {
-	ConfigPath   string // --config; empty = lielo-cs2.ini next to the exe or in the working dir
-	DataDir      string // --data; empty = Config.DataDir (relative to the config file's dir)
-	ExeDir       string // dir of the executable (default lookup)
-	WorkDir      string // working directory (second lookup)
-	ListenAddr   string // override for the HTTP listener (tests: "127.0.0.1:0"); empty = ":<ListenPort>"
-	NoServerLogs bool   // do not look for local CS2 log files at the start
-	NoLogSetup   bool   // do not send the log setup at the start
+	ConfigPath   string     // --config; empty = lielo-cs2.ini next to the exe or in the working dir
+	DataDir      string     // --data; empty = Config.DataDir (relative to the config file's dir)
+	ExeDir       string     // dir of the executable (default lookup)
+	WorkDir      string     // working directory (second lookup)
+	ListenAddr   string     // override for the HTTP listener (tests: "127.0.0.1:0"); empty = ":<ListenPort>"
+	NoServerLogs bool       // do not look for local CS2 log files at the start
+	NoLogSetup   bool       // do not send the log setup at the start
+	Clock        vote.Clock // vote timer clock (tests); nil = wall clock
 }
 
 // ResolveConfigPath picks the ini: explicit path, else the first existing of
@@ -67,6 +69,7 @@ type App struct {
 	In      *ingest.Ingester
 	Ctrl    *control.Controller
 	Log     *LogBuffer
+	Vote    *vote.Runner // chat vote (Stemming)
 
 	opts   Options
 	ctx    context.Context
@@ -92,6 +95,13 @@ type App struct {
 	built    bool
 
 	busy atomic.Int32
+
+	// live stream reactions (live.go)
+	cmdQ     chan queued
+	liveFrom int64
+	liveOnce sync.Once
+	live     liveState // under mu
+	packages []vote.Option
 }
 
 // NewApp loads the config, opens the store and prepares RCON. It does not
@@ -143,6 +153,7 @@ func NewApp(o Options) (*App, error) {
 	a.exec = &swapExec{app: a}
 	a.Ctrl = control.New(a.exec)
 	a.applyConfigLocked()
+	a.initLive()
 	return a, nil
 }
 
@@ -193,7 +204,11 @@ func (a *App) UpdateConfig(f func(c *config.Config) error) error {
 	err := c.Save(a.CfgPath)
 	a.applyConfigLocked()
 	restart := old.Role != c.Role || old.ListenPort != c.ListenPort || old.Secret != c.Secret
+	demo, demoOn := old.Demo != c.Demo, c.Demo
 	a.mu.Unlock()
+	if demo {
+		a.demoChanged(demoOn)
+	}
 	if restart {
 		a.StopListener()
 		a.StartListener()
@@ -205,6 +220,7 @@ func (a *App) UpdateConfig(f func(c *config.Config) error) error {
 // local server logs and sends the log setup.
 func (a *App) Start() {
 	a.StartListener()
+	a.startLive()
 	cfg := a.Config()
 	if cfg.Role != config.RoleStats {
 		a.Log.Add(KindInfo, "Rol: alleen bediening (geen statistieken).")
