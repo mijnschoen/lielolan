@@ -105,8 +105,8 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 | 3 stats+export | ✅ 18-12 | 184k bouw + 108k controle + herstel | ok; 2 moet (halftime+ini, cache-race) + 2 mag hersteld | 18+ tests; 101k regels < 0,7 s |
 | 4 rcon+presets+control+config | ✅ 18-12 | 151k bouw + 102k controle + 64k herstel | ok; 2 moet (rcon-id, blokkerend Close) hersteld | 27+ tests; sync-test .bat bewezen; gemerged in main |
 | 5 server | ✅ 18-12 | 103k bouw + 68k controle | ok; moet go.mod tidy (director gedaan) | gemerged in main; Windows-delen test thuis |
-| 6 TUI basis | ☐ | | | |
-| A mijlpaal | ☐ | | | |
+| 6 TUI basis | ✅ 18-12 | 181k bouw | ok, 0 blokkerend; 3 moet (logsetup na instellingwijziging, lockbestand datamap, teamnamen uit één bron) → herstel na stap 7 | exe 9,9 MB; eigen lijst/invoer (bubbles niet in go.mod) |
+| A mijlpaal | ✅ 18-12 | controle+e2e (zie stap-6.md) | e2e echte linux-binary + fakercon: gouden totalen, 222 regels, herstart+import idempotent, TUI rendert | `cmd/fakercon` toegevoegd |
 | 7 vote+handmatig+demo | ☐ | | | |
 | B mijlpaal | ☐ | | | |
 | 8 afronding | ☐ | | | |

@@ -37,5 +37,9 @@
 - [x] Onderzoek logs/HTTP/vote/demo/RCON → `cs2-tui/docs/ONDERZOEK.md` (cvars gecontroleerd in de dump, commit 980913a van 17-12-2026)
 - [x] Architectuur + technologiekeuze (Go + Bubble Tea v2, één exe) + bouwplan in 10 stappen → `cs2-tui/PLAN.md`; **akkoord gebruiker** 18-12-2026 (ook voor Go via mise en de Charm-modules)
 - [x] Stap 0: Go 1.27.5 via mise, module + skelet, `cs2-tui/build.sh`, windows-exe bouwt; git-repo + privé GitHub-repo
-- [ ] Stap 1–10: bouwen in een **nieuwe sessie** als director volgens `cs2-tui/DIRECTOR.md` (voortgangstabel daar is leidend)
+- [ ] Stap 1–10: bouwen als director volgens `cs2-tui/DIRECTOR.md` (voortgangstabel daar is leidend)
+
+## Sessie 4 (18-12-2026): bouw CS2-TUI
+- [x] Stap 1–6 gebouwd, gecontroleerd en hersteld; **mijlpaal A gehaald** (e2e met echte linux-binary tegen `cmd/fakercon`: gouden totalen, ontdubbeling, herstart). Niets op Windows gedraaid.
+- [ ] Herstel 3 moet-punten stap 6; stap 7 (map-vote, mijlpaal B) loopt; daarna 8–10.
 - Prioriteit (LAN begint 19-12): mijlpaal A (bediening + score per wedstrijd/speler, ontdubbeld op schijf) → B (map-vote) → rest. De .bat blijft de terugvaloptie.
