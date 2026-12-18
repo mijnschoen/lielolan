@@ -109,7 +109,7 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 | A mijlpaal | ✅ 18-12 | controle+e2e (zie stap-6.md) | e2e echte linux-binary + fakercon: gouden totalen, 222 regels, herstart+import idempotent, TUI rendert | `cmd/fakercon` toegevoegd |
 | 7 vote+handmatig+demo | ✅ 18-12 | 176k bouw | ok, 0 blokkerend; 1 moet (handmatige uitslag corrigeren) → herstel | stemming F7, M/X handmatig, demo (test thuis) |
 | B mijlpaal | ✅ 18-12 | controle+e2e (zie stap-7.md) | e2e tegen fakercon (serverklok −27 u): telling, say, wissel+demo, ErrActive/ErrBusy | |
-| 8 afronding | ☐ | | | |
+| 8 afronding | ✅ 18-12 | 125k bouw + controle | ok, 0 blokkerend, 0 moet, 4 mag | .bat: +log bij [H], ini UTF-8; zip in dist/; herstel stap-7-moet; index.html herbouwd (artifact nog niet) |
 | 9 review | ☐ | | | |
 | 10 handboek | ☐ | | | |
 
