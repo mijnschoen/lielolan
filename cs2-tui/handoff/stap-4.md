@@ -49,3 +49,36 @@
 - Stap 6 (TUI): bouw de client met `rcon.New(cfg.RCONAddr(), cfg.Password)`, `ctrl.SetTeams(cfg.Team1, cfg.Team2)`, `ctrl.SetLogURL(cfg.LogURL(lanIP))`. Draai wissels in een `tea.Cmd` en stuur de `Progress`-meldingen als berichten (`program.Send`). Menu-labels: `presets.Menu`; maplijsten + aanraders: `Mode.Maps`/`Mode.Rec`.
 - Stap 7 (vote/demo): een pakket "modus + map" = `presets.Mode` + map + `RuleParams` → `ctrl.Mode(...)`. Demo: `ctrl.SetStage1Extra("tv_enable 1; tv_delay 0")` of `"tv_enable 0"`.
 - `ErrBusy`: de TUI moet de knop uitschakelen of de melding tonen als er al een wissel loopt.
+
+## Controle
+Controle-agent, 18-12-2026. Geen code gewijzigd.
+
+**Uitgevoerd:** `./build.sh all` slaagt (vet, tests, `dist/lielolan-cs2.exe`); `go test -race -count=1 ./...` groen. Sync-test met een kopie buiten de repo: elke wijziging in de .bat laat `TestGeneratedUpToDate` falen (getest: Fun-naam, Workshop-soort en -ID, DM-regel, `$RecComp`, aanraders Retakes, game_mode Retakes, Get-CompRules, `$AntiGhost`, `Get-CompRules 16→24` in Select-Workshop). Na `go generate` met een gewijzigde .bat compileert alles en zijn de tests weer groen.
+
+**Klopt met de opdracht en de .bat:**
+- Presets (steekproef, letterlijk vergeleken): `Get-CompRules` met 24 en 16, `$Fun` (alle 6, incl. de `""`-waarden), `$AntiGhost`, `$Uneven`, Workshop `awp_lego_2` (Cmd met `$x`-plaatsing) en de drie Workshop-regelvormen, inline AR/DM/fun-regels, maplijsten en aanraders (7/3/3/5), game_type/game_mode per modus.
+- SwitchMode: `$Reset; game_type; game_mode; changelevel|host_workshop_map` → 15 s → `status`-poll (max. 120 s, 3 s tussenpoos, 3 s na succes) → regels (ook na een time-out, met waarschuwing) → logsetup. `$Extra` wordt bij een wissel gewist, [A] = `LastRules; Extra`, [O] "0" wist Extra. `lielo_wait`: split gelijk aan `[regex]::Split` (`$parts[2]`), Extra blijft (zoals de .bat).
+- RCON: auth type 3, lege type-0 overgeslagen (max. 4 pakketten), id -1 = fout, multi-packet tot 400 ms stilte, late antwoorden op id genegeerd, levenscheck vóór het versturen, nooit twee keer versturen. Alle netwerk-I/O heeft een deadline; context-annulering via `AfterFunc`.
+- Config: sleutels en regex gelijk aan Get-Cfg, CRLF, BOM wordt gestript, onbekende sleutels en volgorde blijven. De .bat bewaart de nieuwe sleutels ook (Get-Cfg leest alle sleutels in `$Cfg`, Save-Cfg schrijft ze terug; alleen commentaar gaat verloren).
+- De overdracht klopt met de code (27 tests, timeouts, API-namen, afwijkingen).
+
+**Blokkerend:** geen.
+
+**Moet:**
+1. *Id-filter in `Exec` is strenger dan de .bat (test thuis).* De .bat kijkt niet naar het id van antwoordpakketten; de Go-client gooit elk pakket met een ander id weg. Stuurt CS2 antwoorden met een ander id (bijv. 0), dan is elke uitvoer leeg, wordt `WaitReady` nooit klaar (vereist niet-lege `status`) en duurt elke wissel 15 + 120 s met een waarschuwing. Thuis met een echte server controleren; anders als vangnet: pakketten met een ander id accepteren zolang er geen eerder commando onbeantwoord is (de levenscheck heeft late antwoorden dan al weggegooid), of id 0 toestaan.
+2. *`Connected()` en `Close()` blokkeren zolang een `Exec` loopt* (zelfde `c.mu`; tot ~3 s dial + 5 s auth + 2,5 s + body). Roept de TUI (stap 6) `Connected()` aan in `Update`/`View` of de statusbalk tijdens een wissel (`status`-poll), dan bevriest het scherm. Oplossing: verbindingsstatus in een `atomic.Bool` bijhouden. Tot die tijd: in stap 6 `Connected()` niet vanuit de UI-goroutine aanroepen.
+
+**Mag:**
+3. Encoding ini: de .bat draait onder Windows PowerShell 5.1 (`powershell`), leest met de ANSI-codepagina en schrijft met `-Encoding ASCII`. Een teamnaam met diakrieten die de Go-tool (UTF-8) schrijft, wordt in de .bat `ZolderÃ©`, en na één Save-Cfg (ook bij [H] Start-Server!) definitief `Zolder??` – ook voor de Go-tool. Geen crash, alleen verminkte namen. Eenvoudigste oplossing: in de .bat `Get-Content -Encoding UTF8` en `Set-Content -Encoding UTF8` (bronbestand blijft ASCII; de BOM die 5.1 schrijft, stript de Go-tool al). Anders: de TUI waarschuwt bij niet-ASCII-teamnamen. Omgekeerd: een ini in cp1252 (oude Kladblok) geeft in Go ongeldige UTF-8; eventueel terugvallen op cp1252 als `utf8.ValidString` faalt.
+4. `Exec` controleert `ctx.Err()` alleen bij stilte/fout; blijft de server binnen 400 ms pakketten sturen, dan merkt de lus een annulering niet. Ook kan `SetReadDeadline` in de volgende leesronde de deadline van `AfterFunc` overschrijven (vertraging hooguit 2,5–5 s). Een `ctx.Err()`-check bovenaan de lus lost beide op.
+5. `Custom` met `lielo_wait`: de .bat zet `$LastRules = $parts[2]` ook als die leeg is ([A] is dan uit); Go houdt de vorige regels. En `stage1Extra` (demo) gaat niet mee in stap 1 van `Custom` – voor stap 7 (demo bij elke mapwissel) bewust beslissen.
+6. `Mode()` valideert `RuleParams` niet: `ModeFun` zonder `FunCmd` geeft `...; ; mp_warmup_end`, `ModeRetakes` met `Players` 0 geeft `t_count 0; ct_count 0`. Relevant voor de vote-pakketten van stap 7 (die `Mode` direct aanroepen); validatie in `Mode` of in de vote-config.
+7. `Config.Get` geeft bij dubbele sleutels de eerste waarde, terwijl `Parse` de laatste gebruikt (na `Save` is het ontdubbeld). `Parse` geeft bij een ongeldige waarde een config én een fout; de aanroeper (stap 6) moet die fout als waarschuwing behandelen, niet als fataal.
+
+## Herstel
+Herstel-agent, 18-12-2026. Alleen `internal/rcon` (+ `rcontest`) gewijzigd.
+
+1. **Id-vangnet in `Exec`.** Type-0-pakketten met een ander id tellen nu mee zolang (a) de server op deze verbinding nog nooit ons eigen id terugstuurde (`idsOK`) en (b) er geen eerder commando openstaat (`pending`). `pending` wordt waar als een commando niets ontving (ook geen weggegooid pakket); het wordt weer onwaar zodra er in een volgende Exec of in de levenscheck vóór het versturen iets binnenkomt (dat late antwoord wordt weggegooid), en bij elke nieuwe verbinding. Gevolg bij een afwijkende server: na een commando zonder antwoord kan hooguit één volgend commando leeg terugkomen, maar een laat antwoord komt nooit bij het volgende commando terecht. Stuurt de server wél het juiste id, dan is het gedrag ongewijzigd (strikt filteren). Echt gedrag van CS2: nog steeds **test thuis**.
+2. **`Connected()` en `Close()` blokkeren niet meer.** `Connected()` leest een `atomic.Bool`. De verbinding staat onder een apart kort slot (`cmu`); `Exec` maakt een eigen `context.WithCancelCause`, en `Close()` breekt die af en sluit de verbinding direct. Een lopende Exec (ook tijdens verbinden/aanmelden) komt dan snel terug met de nieuwe fout `rcon.ErrClientClosed`; een volgende Exec verbindt gewoon opnieuw.
+- `rcontest.Server.SetReplyID(id)`: alle commando-antwoorden met een vast id (afwijkende server nadoen).
+- Nieuwe tests: `TestMismatchedReplyID`, `TestMismatchedReplyIDLateReplyNotMixed`, `TestCloseDuringExec`. `go test -race -count=3 ./internal/rcon/... ./internal/control/...` groen; `./build.sh all` slaagt.

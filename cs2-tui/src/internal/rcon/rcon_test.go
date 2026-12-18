@@ -3,6 +3,7 @@ package rcon_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -151,5 +152,88 @@ func TestContextCancel(t *testing.T) {
 	}
 	if time.Since(t0) > 2*time.Second {
 		t.Fatal("context werd niet gerespecteerd")
+	}
+}
+
+// Vangnet: een server die een ander id terugstuurt (hier 0) levert toch uitvoer.
+func TestMismatchedReplyID(t *testing.T) {
+	s := start(t)
+	s.SetReplyID(0)
+	s.On("delen", rcontest.Multi("a", "b"))
+	c := fast(rcon.New(s.Addr(), "geheim"))
+	defer c.Close()
+	out, err := c.Exec(context.Background(), "status")
+	if err != nil || out != rcontest.StatusText {
+		t.Fatalf("%q %v", out, err)
+	}
+	if out, err = c.Exec(context.Background(), "delen"); err != nil || out != "ab" {
+		t.Fatalf("%q %v", out, err)
+	}
+	if out, err = c.Exec(context.Background(), "echo twee"); err != nil || out != "twee" {
+		t.Fatalf("%q %v", out, err)
+	}
+}
+
+// Vangnet: een laat antwoord op een eerder commando komt nooit bij het
+// volgende commando terecht, en daarna werkt het vangnet weer.
+func TestMismatchedReplyIDLateReplyNotMixed(t *testing.T) {
+	s := start(t)
+	s.SetReplyID(0)
+	s.On("traag", rcontest.Reply{Packets: []string{"laat"}, Delay: 500 * time.Millisecond})
+	c := fast(rcon.New(s.Addr(), "geheim"))
+	defer c.Close()
+	if out, err := c.Exec(context.Background(), "traag"); err != nil || out != "" {
+		t.Fatalf("verwacht lege uitvoer: %q %v", out, err)
+	}
+	out, err := c.Exec(context.Background(), "echo nieuw")
+	if err != nil || strings.Contains(out, "laat") {
+		t.Fatalf("laat antwoord bij volgend commando: %q %v", out, err)
+	}
+	if out, err = c.Exec(context.Background(), "echo derde"); err != nil || out != "derde" {
+		t.Fatalf("vangnet herstelt niet: %q %v", out, err)
+	}
+}
+
+// Connected blokkeert niet tijdens een Exec; Close breekt een Exec direct af.
+func TestCloseDuringExec(t *testing.T) {
+	s := start(t)
+	s.On("stil", rcontest.Silent)
+	c := fast(rcon.New(s.Addr(), "geheim"))
+	c.FirstTimeout = 10 * time.Second
+	if _, err := c.Exec(context.Background(), "status"); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Exec(context.Background(), "stil")
+		done <- err
+	}()
+	time.Sleep(100 * time.Millisecond)
+	t0 := time.Now()
+	if !c.Connected() {
+		t.Fatal("Connected() = false tijdens Exec")
+	}
+	if d := time.Since(t0); d > 50*time.Millisecond {
+		t.Fatalf("Connected() blokkeerde %v", d)
+	}
+	t0 = time.Now()
+	c.Close()
+	if d := time.Since(t0); d > 50*time.Millisecond {
+		t.Fatalf("Close() blokkeerde %v", d)
+	}
+	select {
+	case err := <-done:
+		if !errors.Is(err, rcon.ErrClientClosed) {
+			t.Fatalf("fout %v", err)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Exec kwam niet terug na Close")
+	}
+	if c.Connected() {
+		t.Fatal("Connected() = true na Close")
+	}
+	// Daarna verbindt een Exec gewoon opnieuw.
+	if out, err := c.Exec(context.Background(), "echo weer"); err != nil || out != "weer" {
+		t.Fatalf("%q %v", out, err)
 	}
 }

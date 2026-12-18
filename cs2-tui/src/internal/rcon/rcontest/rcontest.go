@@ -49,6 +49,24 @@ type Server struct {
 	authFail int
 	conns    map[net.Conn]struct{}
 	wg       sync.WaitGroup
+	fixedID  *int32
+}
+
+// SetReplyID laat de server alle commando-antwoorden met dit vaste id sturen
+// in plaats van het id van het commando (zoals een afwijkende server).
+func (s *Server) SetReplyID(id int32) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.fixedID = &id
+}
+
+func (s *Server) replyID(id int32) int32 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.fixedID != nil {
+		return *s.fixedID
+	}
+	return id
 }
 
 // Start start een server op 127.0.0.1 met een willekeurige poort.
@@ -182,8 +200,9 @@ func (s *Server) serve(c net.Conn) {
 			if pk == nil {
 				pk = []string{""}
 			}
+			rid := s.replyID(p.ID)
 			for _, b := range pk {
-				c.Write(rcon.Packet{ID: p.ID, Type: rcon.TypeResponseValue, Body: b}.Encode())
+				c.Write(rcon.Packet{ID: rid, Type: rcon.TypeResponseValue, Body: b}.Encode())
 			}
 		default:
 			return

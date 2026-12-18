@@ -5,7 +5,8 @@
 // kunnen zijn (lezen tot een korte stilte).
 //
 // De client houdt één TCP-verbinding open en verbindt opnieuw na een fout.
-// Alle methoden zijn veilig voor gelijktijdig gebruik (ze lopen na elkaar).
+// Alle methoden zijn veilig voor gelijktijdig gebruik: Exec-aanroepen lopen
+// na elkaar; Connected en Close blokkeren nooit op een lopende Exec.
 package rcon
 
 import (
@@ -17,6 +18,7 @@ import (
 	"net"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -36,6 +38,8 @@ var (
 	ErrAuth = errors.New("RCON-wachtwoord klopt niet")
 	// ErrClosed: de verbinding is door de server gesloten.
 	ErrClosed = errors.New("verbinding gesloten door de server")
+	// ErrClientClosed: Close werd aangeroepen terwijl Exec liep.
+	ErrClientClosed = errors.New("RCON-verbinding gesloten (Close)")
 )
 
 // Packet is één RCON-pakket.
@@ -90,10 +94,17 @@ type Client struct {
 	FirstTimeout time.Duration // wachten op het eerste antwoordpakket (standaard 2,5 s)
 	MoreTimeout  time.Duration // stilte die het einde van een antwoord markeert (standaard 400 ms)
 
-	mu     sync.Mutex
-	conn   net.Conn
-	nextID int32
-	broken bool
+	mu     sync.Mutex // houdt Exec-aanroepen na elkaar
+	nextID int32      // onder mu
+	// Id-vangnet (onder mu, per verbinding): idsOK = de server stuurde een
+	// antwoord met ons id terug; pending = een eerder commando kreeg nog geen
+	// antwoord (een laat antwoord kan nog komen).
+	idsOK, pending bool
+
+	cmu       sync.Mutex // korte sloten: conn en abort (ook voor Close)
+	conn      net.Conn
+	abort     context.CancelCauseFunc // breekt de lopende Exec af
+	connected atomic.Bool
 }
 
 // New maakt een client; er wordt pas verbonden bij de eerste Exec.
@@ -105,14 +116,28 @@ func New(addr, password string) *Client {
 	}
 }
 
-// Close sluit de verbinding (een volgende Exec verbindt opnieuw).
+// Close sluit de verbinding direct (een volgende Exec verbindt opnieuw).
+// Een lopende Exec komt snel terug met ErrClientClosed. Close wacht niet op
+// een lopende Exec.
 func (c *Client) Close() error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.closeLocked()
+	c.cmu.Lock()
+	defer c.cmu.Unlock()
+	if c.abort != nil {
+		c.abort(ErrClientClosed)
+	}
+	return c.dropConn()
 }
 
+// closeLocked sluit de verbinding vanuit Exec (onder mu).
 func (c *Client) closeLocked() error {
+	c.cmu.Lock()
+	defer c.cmu.Unlock()
+	return c.dropConn()
+}
+
+// dropConn sluit de verbinding; onder cmu.
+func (c *Client) dropConn() error {
+	c.connected.Store(false)
 	if c.conn == nil {
 		return nil
 	}
@@ -121,12 +146,15 @@ func (c *Client) closeLocked() error {
 	return err
 }
 
-// Connected meldt of er nu een (geauthenticeerde) verbinding open staat.
-func (c *Client) Connected() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.conn != nil
+func (c *Client) curConn() net.Conn {
+	c.cmu.Lock()
+	defer c.cmu.Unlock()
+	return c.conn
 }
+
+// Connected meldt of er nu een (geauthenticeerde) verbinding open staat.
+// Blokkeert nooit, ook niet tijdens een Exec.
+func (c *Client) Connected() bool { return c.connected.Load() }
 
 // Exec stuurt één commando (meerdere commando's gescheiden door ';' mag) en
 // geeft de uitvoer terug (alle antwoordpakketten aan elkaar, getrimd).
@@ -136,21 +164,41 @@ func (c *Client) Connected() bool {
 // verbinden, aanmelden (ErrAuth) en versturen. Een verbinding die
 // intussen door de server gesloten is, wordt vóór het versturen vervangen,
 // zodat een commando nooit twee keer gaat.
-func (c *Client) Exec(ctx context.Context, command string) (string, error) {
+func (c *Client) Exec(parent context.Context, command string) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if err := ctx.Err(); err != nil {
+	if err := parent.Err(); err != nil {
 		return "", err
 	}
-	if c.conn != nil && !c.aliveLocked() {
-		c.closeLocked()
+	// Eigen context zodat Close een lopende Exec kan afbreken.
+	ctx, cancel := context.WithCancelCause(parent)
+	defer cancel(nil)
+	c.cmu.Lock()
+	c.abort = cancel
+	c.cmu.Unlock()
+	defer func() {
+		c.cmu.Lock()
+		c.abort = nil
+		c.cmu.Unlock()
+	}()
+
+	conn := c.curConn()
+	if conn != nil {
+		alive, drained := c.aliveLocked(conn)
+		if !alive {
+			c.closeLocked()
+			conn = nil
+		} else if drained {
+			// Het late antwoord op het open commando is binnen en weggegooid.
+			c.pending = false
+		}
 	}
-	if c.conn == nil {
-		if err := c.connectLocked(ctx); err != nil {
+	if conn == nil {
+		var err error
+		if conn, err = c.connectLocked(ctx); err != nil {
 			return "", err
 		}
 	}
-	conn := c.conn
 	stop := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Now()) })
 	defer stop()
 
@@ -165,25 +213,48 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 		return "", c.wrap(ctx, fmt.Errorf("versturen mislukt: %w", err))
 	}
 	var buf []byte
-	got := false
+	got, seen := false, false
 	timeout := c.FirstTimeout
+	// Vangnet: de .bat kijkt niet naar het id. Stuurt de server een ander id
+	// terug, dan tellen type-0-pakketten toch mee, maar alleen zolang de
+	// server nog nooit ons id terugstuurde en er geen eerder commando
+	// openstaat (anders kan het een laat antwoord daarop zijn).
+	loose := !c.idsOK && !c.pending
+	defer func() {
+		// Iets ontvangen (ook weggegooid) = eventuele eerdere antwoorden zijn
+		// binnen; niets ontvangen = dit commando staat nog open.
+		c.pending = !got && !seen
+	}()
 	for {
+		if errors.Is(context.Cause(ctx), ErrClientClosed) {
+			c.closeLocked()
+			return "", ErrClientClosed
+		}
 		p, ok, err := c.readWithTimeout(conn, timeout)
 		if err != nil {
 			// Verbinding weg na het versturen (bijv. mapwissel): geen fout.
 			c.closeLocked()
+			if errors.Is(context.Cause(ctx), ErrClientClosed) {
+				return "", ErrClientClosed
+			}
 			if ctx.Err() != nil && !got {
-				return "", ctx.Err()
+				return "", context.Cause(ctx)
 			}
 			return trim(buf), nil
 		}
 		if !ok { // stilte: einde van het antwoord
 			if ctx.Err() != nil && !got {
-				return "", ctx.Err()
+				return "", context.Cause(ctx)
 			}
 			return trim(buf), nil
 		}
-		if p.ID != id { // laat antwoord op een eerder commando: negeren
+		switch {
+		case p.ID == id:
+			c.idsOK = true
+		case loose && p.Type == TypeResponseValue:
+			// Afwijkend id, via het vangnet geaccepteerd.
+		default: // laat antwoord op een eerder commando: negeren
+			seen = true
 			continue
 		}
 		got = true
@@ -193,18 +264,19 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 }
 
 // aliveLocked kijkt of de open verbinding nog werkt en gooit late
-// antwoorden weg. false = gesloten of in de war: opnieuw verbinden.
-func (c *Client) aliveLocked() bool {
+// antwoorden weg (drained). alive=false: gesloten of in de war, opnieuw verbinden.
+func (c *Client) aliveLocked(conn net.Conn) (alive, drained bool) {
 	for i := 0; i < 64; i++ {
-		_, ok, err := c.readWithTimeout(c.conn, 5*time.Millisecond)
+		_, ok, err := c.readWithTimeout(conn, 5*time.Millisecond)
 		if err != nil {
-			return false
+			return false, drained
 		}
 		if !ok {
-			return true
+			return true, drained
 		}
+		drained = true
 	}
-	return false
+	return false, drained
 }
 
 // readWithTimeout leest een pakket. ok=false zonder fout betekent: er kwam
@@ -228,21 +300,21 @@ func (c *Client) readWithTimeout(conn net.Conn, d time.Duration) (Packet, bool, 
 	return p, true, nil
 }
 
-func (c *Client) connectLocked(ctx context.Context) error {
+func (c *Client) connectLocked(ctx context.Context) (net.Conn, error) {
 	d := net.Dialer{Timeout: c.dialTimeout()}
 	conn, err := d.DialContext(ctx, "tcp", c.Addr)
 	if err != nil {
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return nil, context.Cause(ctx)
 		}
-		return fmt.Errorf("geen verbinding met %s (draait de server, klopt het IP en staat de firewall open?): %w", c.Addr, err)
+		return nil, fmt.Errorf("geen verbinding met %s (draait de server, klopt het IP en staat de firewall open?): %w", c.Addr, err)
 	}
 	stop := context.AfterFunc(ctx, func() { conn.SetDeadline(time.Now()) })
 	defer stop()
 	conn.SetDeadline(time.Now().Add(c.AuthTimeout))
 	if _, err := conn.Write(Packet{ID: 1, Type: TypeAuth, Body: c.Password}.Encode()); err != nil {
 		conn.Close()
-		return c.wrap(ctx, err)
+		return nil, c.wrap(ctx, err)
 	}
 	// Eerst komt meestal een leeg type-0-pakket, daarna het auth-antwoord (type 2).
 	for i := 0; i < 4; i++ {
@@ -251,23 +323,31 @@ func (c *Client) connectLocked(ctx context.Context) error {
 			conn.Close()
 			if errors.Is(err, io.EOF) || isReset(err) {
 				// Sommige servers sluiten direct bij een fout wachtwoord.
-				return c.wrap(ctx, ErrClosed)
+				return nil, c.wrap(ctx, ErrClosed)
 			}
-			return c.wrap(ctx, err)
+			return nil, c.wrap(ctx, err)
 		}
 		if p.Type != TypeAuthResponse {
 			continue
 		}
 		if p.ID == -1 {
 			conn.Close()
-			return ErrAuth
+			return nil, ErrAuth
 		}
 		conn.SetDeadline(time.Time{})
+		c.cmu.Lock()
+		defer c.cmu.Unlock()
+		if ctx.Err() != nil { // Close of annulering tijdens het aanmelden
+			conn.Close()
+			return nil, context.Cause(ctx)
+		}
 		c.conn = conn
-		return nil
+		c.connected.Store(true)
+		c.idsOK, c.pending = false, false
+		return conn, nil
 	}
 	conn.Close()
-	return errors.New("geen auth-antwoord van de server")
+	return nil, errors.New("geen auth-antwoord van de server")
 }
 
 func (c *Client) dialTimeout() time.Duration {
@@ -280,7 +360,7 @@ func (c *Client) dialTimeout() time.Duration {
 // wrap geeft de contextfout terug als die de oorzaak is.
 func (c *Client) wrap(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
-		return ctx.Err()
+		return context.Cause(ctx)
 	}
 	return err
 }
