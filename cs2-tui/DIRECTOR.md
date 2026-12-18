@@ -92,7 +92,7 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 **Mijlpaal A**: controle-agent + een korte end-to-end-test: de linux-build tegen de nep-RCON, met fixtures via HTTP gepost, levert het juiste scorebord.
 
 **Stap 7 – vote + handmatig + demo** (PLAN §1 "Map-vote", "Demo"; `internal/vote`, uitbreiding van `ui`).
-**Stap 8 – afronding**: zie PLAN-rij 8; daarbij de .bat-wijziging bij [H] en een rebuild van `lielolan/index.html` volgens CLAUDE.md.
+**Stap 8 – afronding**: zie PLAN-rij 8; plus open 'mag'-punten uit controles: .bat ini lezen/schrijven met `-Encoding UTF8` (diakrieten in teamnamen), server: wachtwoord met `"`/`;` weigeren, `Get-NetConnectionProfile -ErrorAction SilentlyContinue`, psQuote ook U+2018–U+201B; daarbij de .bat-wijziging bij [H] en een rebuild van `lielolan/index.html` volgens CLAUDE.md.
 **Stap 9 – onafhankelijke controle**: een agent zonder voorkennis toetst het geheel aan `prompts/2-tui-statistieken.md` en PLAN.md en schrijft `handoff/stap-9-review.md`.
 **Stap 10 – handboek** (director zelf of een agent): download + handleiding in `page.src.html`, het artifact bijwerken volgens CLAUDE.md (zip als base64-databestand naast index.html), STATUS/OVERDRACHT bijwerken.
 
@@ -101,10 +101,10 @@ Schermen volgens PLAN-rij 6. Gebruik Bubble Tea **v2** (`charm.land/bubbletea/v2
 |---|---|---|---|---|
 | 0 setup | ✅ 18-12 | – (director) | build linux+windows ok | Go 1.27.5 (mise), bubbletea v2.4.1, lipgloss v2.1.1, bubbles v2.2.2; exe 4,6 MB |
 | 1 logline | ✅ 18-12 | 118k bouw + 93k controle + herstel | ok, 0 blokkerend; 1 moet (chat-spoofing) → herstel-agent | 15 tests; gouden totalen nagerekend in Python |
-| 2 store+ingest | ☐ | | | |
+| 2 store+ingest | ✅ 18-12 | 81k bouw + 76k controle + herstel | ok, 0 blokkerend; 1 moet (schrijffout) + 2 mag → herstel-agent | ontdubbeling extra nagelopen (200 random POST-reeksen, herstart tool) |
 | 3 stats+export | ☐ | | | |
-| 4 rcon+presets+control+config | 🔧 18-12 | 151k bouw | controle loopt | parallel in worktree (branch worktree-agent-a2659…); 27 tests |
-| 5 server | ☐ | | | |
+| 4 rcon+presets+control+config | ✅ 18-12 | 151k bouw + 102k controle + 64k herstel | ok; 2 moet (rcon-id, blokkerend Close) hersteld | 27+ tests; sync-test .bat bewezen; gemerged in main |
+| 5 server | ✅ 18-12 | 103k bouw + 68k controle | ok; moet go.mod tidy (director gedaan) | gemerged in main; Windows-delen test thuis |
 | 6 TUI basis | ☐ | | | |
 | A mijlpaal | ☐ | | | |
 | 7 vote+handmatig+demo | ☐ | | | |
