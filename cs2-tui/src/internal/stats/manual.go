@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"lielolan/cs2tui/internal/store"
@@ -13,12 +14,15 @@ import (
 //
 // Format (one line, stored like a log line with its own time and key):
 //
-//	LIELO_MANUAL result map="de_dust2" a=13 b=9
-//	    manual match result: map, score team A, score team B. The line time is
+//	LIELO_MANUAL result map="de_dust2" a=13 b=9 n="k3x9q1"
+//	    manual match result: map, score team A, score team B, and an optional
+//	    entry token n (unique per entry, since stap 8). The line time is
 //	    the time of the match. Shown only if no logged match on that map ended
 //	    within Options.ManualWindow (default 3 h) of that time.
-//	LIELO_MANUAL cancel id="de_dust2@2026-12-19T21:00:00"
-//	    withdraws an earlier manual result (the store is append-only).
+//	LIELO_MANUAL cancel id="de_dust2@2026-12-19T21:00:00#k3x9q1"
+//	    withdraws an earlier manual result (the store is append-only). The ID
+//	    is map@time, plus "#n" when the result has an entry token (lines
+//	    without n, from before stap 8, keep the old ID).
 //	LIELO_MANUAL series label="Finale"
 //	    starts a new series with this label from this time on (until the next
 //	    series line); label="" returns to automatic series.
@@ -42,6 +46,7 @@ type Manual struct {
 	Map    string // result
 	ScoreA int    // result
 	ScoreB int    // result
+	Entry  string // result: entry token n ("" for old lines)
 	ID     string // cancel: match ID of the manual result
 	Label  string // series
 }
@@ -55,7 +60,11 @@ func IsManualText(text string) bool {
 func (m Manual) Text() string {
 	switch m.Kind {
 	case ManualResultKind:
-		return fmt.Sprintf("%s result map=%s a=%d b=%d", ManualPrefix, strconv.Quote(m.Map), m.ScoreA, m.ScoreB)
+		s := fmt.Sprintf("%s result map=%s a=%d b=%d", ManualPrefix, strconv.Quote(m.Map), m.ScoreA, m.ScoreB)
+		if m.Entry != "" {
+			s += " n=" + strconv.Quote(m.Entry)
+		}
+		return s
 	case ManualCancelKind:
 		return fmt.Sprintf("%s cancel id=%s", ManualPrefix, strconv.Quote(m.ID))
 	case ManualSeriesKind:
@@ -84,6 +93,25 @@ func (m Manual) Validate() error {
 	}
 	return nil
 }
+
+// ResultID is the match ID of a manual result stored at time t (the ID that a
+// cancel line must name).
+func (m Manual) ResultID(t time.Time) string {
+	id := m.Map + "@" + t.Format("2006-01-02T15:04:05")
+	if m.Entry != "" {
+		id += "#" + m.Entry
+	}
+	return id
+}
+
+// NewEntryToken returns a token for Manual.Entry that is unique per entry
+// (time-based, base 36, plus a process counter).
+func NewEntryToken() string {
+	n := entrySeq.Add(1)
+	return strconv.FormatInt(time.Now().UnixNano(), 36) + strconv.FormatUint(n, 36)
+}
+
+var entrySeq atomic.Uint64
 
 // RawLine returns the store line for m at time t (Source manual, N 0).
 // Append it with store.Append; the key makes a repeated save idempotent.
@@ -119,6 +147,7 @@ func ParseManual(text string) (Manual, error) {
 		if m.ScoreB, err = atoi("b"); err != nil {
 			return Manual{}, err
 		}
+		m.Entry = kv["n"]
 	case ManualCancelKind:
 		m.ID = kv["id"]
 	case ManualSeriesKind:

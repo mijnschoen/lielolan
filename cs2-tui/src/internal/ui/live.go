@@ -298,7 +298,8 @@ func (a *App) StartVote(kind vote.Kind, opts []vote.Option, dur time.Duration) e
 
 // AddManualResult stores a manual match result as a LIELO_MANUAL line.
 func (a *App) AddManualResult(mapName string, scoreA, scoreB int, at time.Time) error {
-	mm := stats.Manual{Kind: stats.ManualResultKind, Map: mapName, ScoreA: scoreA, ScoreB: scoreB}
+	mm := stats.Manual{Kind: stats.ManualResultKind, Map: mapName, ScoreA: scoreA, ScoreB: scoreB,
+		Entry: stats.NewEntryToken()} // unique per entry, so a withdrawn twin does not hide this one
 	if err := mm.Validate(); err != nil {
 		return err
 	}

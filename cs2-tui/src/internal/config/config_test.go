@@ -113,3 +113,21 @@ func TestLogURL(t *testing.T) {
 		t.Fatal("CleanTeamName")
 	}
 }
+
+// De .bat schrijft met Set-Content -Encoding UTF8 (Windows PowerShell 5.1: met BOM).
+func TestLoadBOM(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "lielo-cs2.ini")
+	if err := os.WriteFile(p, []byte("\xef\xbb\xbfServer=10.0.0.5\r\nTeam1=Zoë's\r\nTeam2=Café\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Server != "10.0.0.5" || c.Team1 != "Zoë's" || c.Team2 != "Café" {
+		t.Fatalf("%+v", c)
+	}
+	if f := c.Format(); strings.HasPrefix(f, "\xef\xbb\xbf") || !strings.HasPrefix(f, "Server=10.0.0.5\r\n") {
+		t.Fatalf("format: %q", f)
+	}
+}

@@ -2,6 +2,7 @@ package vote
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -341,5 +342,27 @@ func waitFor(t *testing.T, what string, f func() bool) {
 			t.Fatalf("time-out: %s", what)
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestRunnerSwitchFailedSays(t *testing.T) {
+	clk := &fakeClock{t: t0}
+	var mu sync.Mutex
+	var said []string
+	r := NewRunner(Deps{Clock: clk, Say: func(l []string) { mu.Lock(); said = append(said, l...); mu.Unlock() },
+		Switch: func(o Option) error { return errors.New("bezet") }, Rand: func(int) int { return 0 }})
+	if err := r.Start(KindMap, maps("de_inferno", "de_mirage"), DefaultSettings(), 0, time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	r.Decide(1)
+	clk.Add(5 * time.Second)
+	r.Tick()
+	waitFor(t, "chatmelding", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(said) > 0 && said[len(said)-1] == "Wissel mislukt, de host regelt het."
+	})
+	if r.Snapshot().Phase != PhaseFailed {
+		t.Fatal(r.Snapshot().Phase)
 	}
 }

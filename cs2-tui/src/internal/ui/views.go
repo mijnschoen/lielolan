@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"charm.land/lipgloss/v2"
 
 	"lielolan/cs2tui/internal/config"
+	"lielolan/cs2tui/internal/export"
 	"lielolan/cs2tui/internal/presets"
 	"lielolan/cs2tui/internal/stats"
 )
@@ -142,7 +144,7 @@ func (m *Model) helpLine() string {
 	case TabControl:
 		return "letter/cijfer = actie   " + common
 	case TabStats:
-		return "links/rechts = soort   op/neer = welke   T = spelers/teams   S = sorteren   O = volgorde   M = handmatige uitslag   X = intrekken   " + common
+		return "links/rechts = soort   op/neer = welke   T = spelers/teams   S = sorteren   O = volgorde   M = handmatige uitslag   X = intrekken   C = kopiëren   " + common
 	case TabPlayers:
 		return "op/neer   A/B/X = team   N = naam   + = toevoegen   D = weg   1/2 = teamnaam   " + common
 	case TabSettings:
@@ -178,6 +180,9 @@ func (m *Model) statusBar() string {
 		parts = append(parts, fmt.Sprintf("Bezig: %d", b))
 	}
 	s := " " + strings.Join(parts, "  |  ")
+	if v := s + "  |  versie " + Version; m.width <= 0 || lipgloss.Width(v) <= m.width {
+		s = v // only when it fits
+	}
 	w := max(m.width, lipgloss.Width(s))
 	return stStatus.Width(w).Render(s)
 }
@@ -308,7 +313,7 @@ func (m *Model) statsLines() []string {
 	lines := []string{strings.Join(kinds, " ") + "   " + stDim.Render("("+what+")")}
 	sc, ok := m.currentScope()
 	if !ok {
-		return append(lines, "", "Nog niets in deze soort.")
+		return append(lines, "", "Nog niets in deze soort.", "", m.exportLine())
 	}
 	n := len(m.scopes())
 	lines = append(lines, stHead.Render(fmt.Sprintf("%s  (%d/%d)", m.sm.Label(sc), m.stIdx+1, n)), "")
@@ -319,8 +324,14 @@ func (m *Model) statsLines() []string {
 		}
 		lines = append(lines, l)
 	}
-	lines = append(lines, "", stDim.Render("K = kills min teamkills, RW = rondes gewonnen, WW = wedstrijden gewonnen, Util = utility-schade, Flits = geflitste vijanden"))
+	lines = append(lines, "", m.exportLine(), stDim.Render("K = kills min teamkills, RW = rondes gewonnen, WW = wedstrijden gewonnen, Util = utility-schade, Flits = geflitste vijanden"))
 	return lines
+}
+
+// exportLine shows the export and copy keys on the Statistieken screen.
+func (m *Model) exportLine() string {
+	return stHead.Render("E = exporteren") + " (CSV + samenvatting.txt naar " + filepath.Join(m.app.DataDir, export.DirName) + ")   " +
+		stHead.Render("C = samenvatting kopiëren") + " (klembord)"
 }
 
 func (m *Model) playersLines(h int) []string {

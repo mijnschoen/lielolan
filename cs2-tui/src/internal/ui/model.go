@@ -222,7 +222,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	case TabControl:
 		return m.controlKey(strings.ToLower(s))
 	case TabStats:
-		m.statsKey(s)
+		return m.statsKey(s)
 	case TabPlayers:
 		return m.playersKey(s)
 	case TabSettings:
@@ -480,8 +480,10 @@ func (m *Model) scopes() []stats.Scope {
 	return out
 }
 
-func (m *Model) statsKey(s string) {
+func (m *Model) statsKey(s string) tea.Cmd {
 	switch s {
+	case "c", "C":
+		return m.run("Kopiëren", func(context.Context) (string, error) { return m.app.CopySummary() })
 	case "left":
 		m.stKind = (m.stKind + len(scopeKinds) - 1) % len(scopeKinds)
 		m.stIdx = len(m.scopes()) - 1
@@ -509,6 +511,7 @@ func (m *Model) statsKey(s string) {
 	case "x", "X":
 		m.cancelManualDialog()
 	}
+	return nil
 }
 
 // manualResultDialog asks for a manual match result (LIELO_MANUAL line).
@@ -891,6 +894,7 @@ func (a *App) InfoLines() []string {
 	if u := a.LogURL(); u != "" {
 		out = append(out, "Log-URL voor de server: "+u)
 	}
+	out = append(out, "Versie van lielolan-cs2: "+Version)
 	return out
 }
 

@@ -617,7 +617,7 @@ func (b *builder) applyRoundStats(m *Match) {
 func (b *builder) addManual() {
 	for _, ma := range b.results {
 		mm := ma.m
-		id := mm.Map + "@" + ma.t.Format("2006-01-02T15:04:05")
+		id := mm.ResultID(ma.t)
 		if b.cancels[id] {
 			continue
 		}

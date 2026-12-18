@@ -35,8 +35,9 @@ func run(args []string) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	ui.Version = version
 	if *showVersion {
-		fmt.Println(version)
+		fmt.Println("lielolan-cs2", version)
 		return 0
 	}
 	o := ui.Options{ConfigPath: *cfgPath, DataDir: *dataDir}

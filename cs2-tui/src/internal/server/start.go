@@ -24,18 +24,23 @@ const (
 // ErrUnsupported: deze actie kan alleen op Windows.
 var ErrUnsupported = errors.New("dit kan alleen op Windows")
 
+// ErrBadPassword: het RCON-wachtwoord bevat " of ; (of een regeleinde); dat
+// breekt de startregel (zelfde regel als het instellingenscherm).
+var ErrBadPassword = errors.New(`ongeldig RCON-wachtwoord (geen " of ;)`)
+
 // ErrBadMap: ongeldige mapnaam (spatie, ; of aanhalingstekens).
 var ErrBadMap = errors.New("ongeldige mapnaam")
 
-// LogArgs zijn de extra startparameters voor logbestanden (bovenop de .bat).
+// LogArgs zijn de startparameters voor logbestanden (sinds stap 8 ook in de .bat).
 var LogArgs = []string{"+log", "on", "+sv_logfile", "1", "+mp_logdetail", "3"}
 
 // StartArgs geeft de argumenten voor cs2.exe: dezelfde als [H] in de .bat
 //
 //	-dedicated -console -usercon -port <Port> -maxplayers 12 +sv_lan 1
 //	+game_type 0 +game_mode 1 +map <map> +rcon_password <Password> +hostname LieLoLan
+//	+log on +sv_logfile 1 +mp_logdetail 3
 //
-// plus +log on +sv_logfile 1 +mp_logdetail 3. De server start dus in
+// De server start dus in
 // competitive; de regels volgen via RCON (AfterStart).
 func StartArgs(cfg *config.Config, mapName string) []string {
 	port := cfg.Port
@@ -78,6 +83,9 @@ func StartServer(in Install, cfg *config.Config, mapName string) (pid int, err e
 	}
 	if strings.TrimSpace(cfg.Password) == "" {
 		return 0, errors.New("geen RCON-wachtwoord ingesteld")
+	}
+	if strings.ContainsAny(cfg.Password, "\";\r\n") {
+		return 0, ErrBadPassword
 	}
 	return Start(in.Exe, StartArgs(cfg, mapName))
 }

@@ -59,7 +59,7 @@ func FirewallScript(o FirewallOptions) (string, error) {
 		b.WriteString("New-NetFirewallRule -DisplayName " + psQuote(RuleTool) + " -Direction Inbound -Protocol TCP -LocalPort " + strconv.Itoa(o.ListenPort) + " -Action Allow -Profile Any | Out-Null; ")
 	}
 	if o.SetPrivate {
-		b.WriteString("Get-NetConnectionProfile | Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue; ")
+		b.WriteString("Get-NetConnectionProfile -ErrorAction SilentlyContinue | Set-NetConnectionProfile -NetworkCategory Private -ErrorAction SilentlyContinue; ")
 	}
 	b.WriteString("Write-Host 'Gereed.'; Start-Sleep 3 } catch { Write-Host ('Fout: ' + $_); Start-Sleep 8; exit " + strconv.Itoa(exitFailed) + " }")
 	return b.String(), nil
@@ -106,9 +106,19 @@ func DecodePS(enc string) (string, error) {
 	return string(utf16.Decode(u)), nil
 }
 
-// psQuote zet s tussen enkele aanhalingstekens voor PowerShell; een ' wordt verdubbeld.
+// psQuote zet s tussen enkele aanhalingstekens voor PowerShell. Elk teken dat
+// PowerShell als enkel aanhalingsteken ziet (' en U+2018–U+201B) wordt verdubbeld.
 func psQuote(s string) string {
-	return "'" + strings.ReplaceAll(s, "'", "''") + "'"
+	var b strings.Builder
+	b.WriteByte('\'')
+	for _, r := range s {
+		b.WriteRune(r)
+		if r == '\'' || (r >= '\u2018' && r <= '\u201B') {
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('\'')
+	return b.String()
 }
 
 // firewallExitErr zet een exitcode om in een fout.

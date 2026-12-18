@@ -287,7 +287,7 @@ func TestManualResult(t *testing.T) {
 		t.Fatalf("handmatige wedstrijd: %+v", man)
 	}
 	recs := a.Store.All()
-	if txt := recs[len(recs)-1].Text; txt != `LIELO_MANUAL result map="de_nuke" a=13 b=9` {
+	if txt := recs[len(recs)-1].Text; !strings.HasPrefix(txt, `LIELO_MANUAL result map="de_nuke" a=13 b=9 n="`) {
 		t.Fatalf("regel %q", txt)
 	}
 	// Withdraw: match scope, newest = the manual one.
@@ -302,6 +302,26 @@ func TestManualResult(t *testing.T) {
 		if x.Status == stats.StatusManual && !x.Hidden {
 			t.Fatalf("nog zichtbaar: %+v", x)
 		}
+	}
+	// Correct: enter it again with the same map and time; it must be visible.
+	press(m, "m")
+	typeText(m, "de_nuke 13 7 21:30")
+	cmd = press(m, "enter")
+	if cmd == nil {
+		t.Fatalf("correctie niet opgeslagen: %q", m.flash)
+	}
+	m.Update(cmd())
+	vis := 0
+	for _, x := range m.sm.Matches {
+		if x.Status == stats.StatusManual && !x.Hidden {
+			vis++
+			if x.ScoreB != 7 {
+				t.Fatalf("correctie: %+v", x)
+			}
+		}
+	}
+	if vis != 1 {
+		t.Fatalf("correctie zichtbaar: %d", vis)
 	}
 	press(m, "m")
 	typeText(m, "de_nuke dertien")

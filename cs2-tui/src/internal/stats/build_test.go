@@ -569,3 +569,45 @@ func TestManualSameMapOtherScoreStaysVisible(t *testing.T) {
 		t.Errorf("visible %v hidden %v", vis, hidden)
 	}
 }
+
+// Correcting a manual result: withdraw it and enter it again with the same map
+// and time. The new entry must stay visible (entry token in the ID), while old
+// lines without a token keep their old ID.
+func TestManualCorrection(t *testing.T) {
+	var recs []store.Record
+	add := func(at time.Time, mm Manual) {
+		recs = append(recs, mm.RawLineRecord(at, len(recs)+1))
+	}
+	at := local(2026, 12, 19, 10, 30)
+	old := Manual{Kind: ManualResultKind, Map: "de_mirage", ScoreA: 5, ScoreB: 13} // pre-stap-8 line
+	add(at, old)
+	add(at.Add(time.Minute), Manual{Kind: ManualCancelKind, ID: old.ResultID(at)})
+	if old.ResultID(at) != "de_mirage@2026-12-19T10:30:00" {
+		t.Fatalf("old ID %q", old.ResultID(at))
+	}
+	first := Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 13, ScoreB: 9, Entry: NewEntryToken()}
+	add(at, first)
+	add(at.Add(time.Minute), Manual{Kind: ManualCancelKind, ID: first.ResultID(at)})
+	fixed := Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 13, ScoreB: 7, Entry: NewEntryToken()}
+	add(at, fixed)
+	twin := Manual{Kind: ManualResultKind, Map: "de_dust2", ScoreA: 13, ScoreB: 7, Entry: NewEntryToken()} // a second real match
+	add(at, twin)
+	if first.Entry == fixed.Entry || fixed.Entry == twin.Entry {
+		t.Fatal("entry tokens must differ")
+	}
+	m := Build(recs, PlayerDirectory{}, Options{})
+	var vis []string
+	for _, x := range m.Matches {
+		if x.Status == StatusManual && !x.Hidden {
+			vis = append(vis, x.ID)
+		}
+	}
+	if len(vis) != 2 || vis[0] == vis[1] || (vis[0] != fixed.ResultID(at) && vis[1] != fixed.ResultID(at)) {
+		t.Fatalf("visible %v", vis)
+	}
+	// Round trip of the line with n=.
+	got, err := ParseManual(fixed.Text())
+	if err != nil || got != fixed {
+		t.Fatalf("parse %q: %+v %v", fixed.Text(), got, err)
+	}
+}

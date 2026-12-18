@@ -161,6 +161,7 @@ func (r *Runner) execute(s *Session, o Option) {
 	r.mu.Unlock()
 	if err != nil {
 		r.d.Logf("Stemming: wissel naar %s mislukt: %v", o.Label, err)
+		r.say([]string{"Wissel mislukt, de host regelt het."})
 	} else {
 		r.d.Logf("Stemming: wissel naar %s klaar.", o.Label)
 	}

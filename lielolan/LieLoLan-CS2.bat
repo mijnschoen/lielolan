@@ -101,7 +101,7 @@ function Get-RetakeRules([int]$N) {
 function Get-Cfg {
   $c = [ordered]@{ Server = '127.0.0.1'; Port = '27015'; Password = ''; Team1 = 'Team A'; Team2 = 'Team B' }
   if (Test-Path -LiteralPath $Ini) {
-    foreach ($line in Get-Content -LiteralPath $Ini) {
+    foreach ($line in Get-Content -LiteralPath $Ini -Encoding UTF8) {
       if ($line -match '^\s*(\w+)\s*=\s*(.*)$') { $c[$matches[1]] = $matches[2].Trim() }
     }
   }
@@ -109,7 +109,7 @@ function Get-Cfg {
   $c
 }
 function Save-Cfg {
-  ($Cfg.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) | Set-Content -LiteralPath $Ini -Encoding ASCII
+  ($Cfg.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) | Set-Content -LiteralPath $Ini -Encoding UTF8
 }
 $Cfg = Get-Cfg
 $LastRules = $null
@@ -227,7 +227,7 @@ function Start-Server {
   if (-not $exe) { Write-Host 'CS2 niet gevonden. Staat het spel via Steam op deze pc?' -ForegroundColor Red; return }
   $map = Select-Map $MapsComp 'Met welke map start de server?' $RecComp
   if (-not $map) { return }
-  $argLine = "-dedicated -console -usercon -port $($Cfg.Port) -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map $map +rcon_password $($Cfg.Password) +hostname LieLoLan"
+  $argLine = "-dedicated -console -usercon -port $($Cfg.Port) -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map $map +rcon_password $($Cfg.Password) +hostname LieLoLan +log on +sv_logfile 1 +mp_logdetail 3"
   Write-Host "Server starten: $exe" -ForegroundColor Cyan
   Start-Process -FilePath $exe -ArgumentList $argLine -WorkingDirectory (Split-Path -Parent $exe)
   $Cfg['Server'] = '127.0.0.1'; Save-Cfg
@@ -252,7 +252,7 @@ function Show-Info {
 function Fix-Firewall {
   $exe = Find-CS2
   if (-not $exe) { Write-Host 'CS2 niet gevonden.' -ForegroundColor Red; return }
-  $ps = "New-NetFirewallRule -DisplayName 'LieLoLan CS2' -Direction Inbound -Program '$exe' -Action Allow -Profile Any | Out-Null; Get-NetConnectionProfile | Set-NetConnectionProfile -NetworkCategory Private; Write-Host 'Gereed.'; Start-Sleep 3"
+  $ps = "New-NetFirewallRule -DisplayName 'LieLoLan CS2' -Direction Inbound -Program '$exe' -Action Allow -Profile Any | Out-Null; Get-NetConnectionProfile -ErrorAction SilentlyContinue | Set-NetConnectionProfile -NetworkCategory Private; Write-Host 'Gereed.'; Start-Sleep 3"
   $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($ps))
   try {
     Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -EncodedCommand $enc" -Wait

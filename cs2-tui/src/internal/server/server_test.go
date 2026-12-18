@@ -144,7 +144,7 @@ func TestStartArgs(t *testing.T) {
 	cfg.Port = 27015
 	cfg.Password = "lielo1234"
 	got := strings.Join(StartArgs(cfg, "de_inferno"), " ")
-	// De regel van Start-Server in de .bat, plus de logparameters.
+	// Dezelfde regel als Start-Server in de .bat (die sinds stap 8 ook de logparameters heeft).
 	want := "-dedicated -console -usercon -port 27015 -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map de_inferno +rcon_password lielo1234 +hostname LieLoLan +log on +sv_logfile 1 +mp_logdetail 3"
 	if got != want {
 		t.Fatalf("StartArgs =\n%s\nwant\n%s", got, want)
@@ -153,7 +153,7 @@ func TestStartArgs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	batLine := `"-dedicated -console -usercon -port $($Cfg.Port) -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map $map +rcon_password $($Cfg.Password) +hostname LieLoLan"`
+	batLine := `"-dedicated -console -usercon -port $($Cfg.Port) -maxplayers 12 +sv_lan 1 +game_type 0 +game_mode 1 +map $map +rcon_password $($Cfg.Password) +hostname LieLoLan +log on +sv_logfile 1 +mp_logdetail 3"`
 	if !strings.Contains(string(bat), batLine) {
 		t.Fatal("de argumentregel in de .bat is gewijzigd; pas StartArgs aan")
 	}
@@ -163,6 +163,13 @@ func TestStartArgs(t *testing.T) {
 	}
 	if _, err := StartServer(Install{Exe: `C:\cs2.exe`}, cfg, "de dust2"); !errors.Is(err, ErrBadMap) {
 		t.Fatalf("slechte map: %v", err)
+	}
+	for _, pw := range []string{`a"b`, "a;b", "a\nb"} {
+		bad := *cfg
+		bad.Password = pw
+		if _, err := StartServer(Install{Exe: `C:\cs2.exe`}, &bad, "de_dust2"); !errors.Is(err, ErrBadPassword) {
+			t.Fatalf("wachtwoord %q: %v", pw, err)
+		}
 	}
 	if runtime.GOOS != "windows" {
 		if _, err := StartServer(Install{Exe: `C:\cs2.exe`}, cfg, "de_dust2"); !errors.Is(err, ErrUnsupported) {
@@ -181,7 +188,7 @@ func TestFirewallScript(t *testing.T) {
 		"New-NetFirewallRule -DisplayName 'LieLoLan CS2' -Direction Inbound -Program 'D:\\Bob''s Games\\cs2.exe' -Action Allow -Profile Any | Out-Null",
 		"Remove-NetFirewallRule -DisplayName 'LieLoLan CS2-tool' -ErrorAction SilentlyContinue",
 		"New-NetFirewallRule -DisplayName 'LieLoLan CS2-tool' -Direction Inbound -Protocol TCP -LocalPort 27080 -Action Allow -Profile Any",
-		"Set-NetConnectionProfile -NetworkCategory Private",
+		"Get-NetConnectionProfile -ErrorAction SilentlyContinue | Set-NetConnectionProfile -NetworkCategory Private",
 		"exit 2",
 	} {
 		if !strings.Contains(s, part) {
@@ -216,6 +223,20 @@ func TestFirewallScript(t *testing.T) {
 	}
 	if firewallExitErr(0) != nil || firewallExitErr(1223) != ErrCancelled || firewallExitErr(2) != ErrFirewall || firewallExitErr(5) == nil {
 		t.Fatal("exitcodes")
+	}
+}
+
+func TestPSQuote(t *testing.T) {
+	for in, want := range map[string]string{
+		"abc":            "'abc'",
+		"Bob's":          "'Bob''s'",
+		"Bob\u2019s map": "'Bob\u2019\u2019s map'",
+		"\u2018x\u201B":   "'\u2018\u2018x\u201B\u201B'",
+		"\u201C\"":        "'\u201C\"'",
+	} {
+		if got := psQuote(in); got != want {
+			t.Errorf("psQuote(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
