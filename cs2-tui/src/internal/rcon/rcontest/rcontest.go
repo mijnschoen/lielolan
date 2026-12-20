@@ -51,6 +51,19 @@ type Server struct {
 	wg       sync.WaitGroup
 	fixedID  *int32
 	status   string
+	maxLine  int
+}
+
+// MaxLine is hoeveel tekens van een commandoregel een echte CS2-server
+// uitvoert; de rest valt stil weg (gezien in het serverlog van 20-12-2026).
+// De nep-server doet hetzelfde, tenzij SetMaxLine iets anders zet.
+const MaxLine = 511
+
+// SetMaxLine zet de afkaplengte van commandoregels (0 = MaxLine, <0 = nooit).
+func (s *Server) SetMaxLine(n int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.maxLine = n
 }
 
 // SetStatus vervangt het standaardantwoord op "status" (leeg = StatusText).
@@ -221,6 +234,14 @@ func (s *Server) serve(c net.Conn) {
 func (s *Server) next(cmd string) Reply {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if max := s.maxLine; max >= 0 {
+		if max == 0 {
+			max = MaxLine
+		}
+		if len(cmd) > max {
+			cmd = cmd[:max]
+		}
+	}
 	s.cmds = append(s.cmds, cmd)
 	if q := s.scripts[cmd]; len(q) > 0 {
 		s.scripts[cmd] = q[1:]
@@ -240,3 +261,15 @@ func (s *Server) next(cmd string) Reply {
 
 // String is handig in testmeldingen.
 func (s *Server) String() string { return fmt.Sprintf("rcontest(%s)", s.Addr()) }
+
+// Flatten zet commandoregels om in losse commando's (zie rcon.Statements),
+// zodat tests niet afhangen van hoe de client lange regels in pakketten deelt.
+func Flatten(cmds ...[]string) []string {
+	var out []string
+	for _, list := range cmds {
+		for _, c := range list {
+			out = append(out, rcon.Statements(c)...)
+		}
+	}
+	return out
+}

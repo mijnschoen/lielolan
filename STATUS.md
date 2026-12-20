@@ -50,3 +50,8 @@
 - [x] Punt 8: logbestanden inlezen (bij start en met I) met ontdubbeling live + bestand; demo optioneel, standaard uit.
 - [x] Punt 6: handboeksectie + download (stap 10).
 - **Niets hiervan is op Windows of tegen een echte CS2-server gedraaid.** De host moet de thuistest (12 punten, LEESMIJ) doen; vooral dubbel tellen (punt 4) en de logstroom (punt 2). De .bat blijft de terugvaloptie.
+
+## v0.1.1 (20-12-2026): mapwissel hersteld
+- Oorzaak (serverlog van de host): CS2 voert van een RCON-regel maar 511 tekens uit. Stap 1 (reset + modus + `changelevel`/`host_workshop_map`) en de meeste regels (stap 2) waren langer; de mapwissel aan het eind viel stil weg. `Unknown command 'sv'`/`'cash_t'` waren de afgekapte resten.
+- Oplossing: `rcon.Exec` en `Invoke-Rcon` (.bat) splitsen lange regels op `;` (buiten aanhalingstekens) in delen van max. 480 tekens. `rcontest` kapt nu af op 511 zoals de echte server. Handboek: console-/rcon-regels in genummerde delen.
+- Nog thuis/op de LAN testen: wissel naar gewone map, Workshop-map en via de stemming.

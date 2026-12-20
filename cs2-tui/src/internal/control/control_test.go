@@ -60,9 +60,10 @@ func TestSwitchModeOrder(t *testing.T) {
 		rules,
 		`log on; sv_logfile 1; mp_logdetail 3; logaddress_delall_http; logaddress_add_http "http://127.0.0.1:27080/log/abc"`,
 	}
-	if got := s.Commands(); !reflect.DeepEqual(got, want) {
+	if got := s.Commands(); !reflect.DeepEqual(rcontest.Flatten(got), rcontest.Flatten(want)) {
 		t.Fatalf("commando's:\n%s\nverwacht:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
+	checkLengths(t, s)
 	wantPh := []Phase{PhaseLoad, PhaseWait, PhaseRules, PhaseLogSetup, PhaseDone}
 	if !reflect.DeepEqual(rec.phases, wantPh) {
 		t.Fatalf("fasen %v", rec.phases)
@@ -79,16 +80,15 @@ func TestSwitchWithoutLogURLAndWorkshop(t *testing.T) {
 	if err := c.Workshop(context.Background(), w, nil); err != nil {
 		t.Fatal(err)
 	}
-	got := s.CommandsExcept("status")
-	if len(got) != 2 {
-		t.Fatalf("verwacht stap 1 en 2, geen logsetup: %q", got)
+	got := strings.Join(rcontest.Flatten(s.CommandsExcept("status")), "; ")
+	stage1 := presets.Reset + "; game_type 0; game_mode 0; tv_enable 1; tv_delay 0; host_workshop_map " + w.ID
+	if !strings.HasPrefix(got, stage1+"; ") {
+		t.Fatalf("stap 1: %s", got)
 	}
-	if !strings.HasSuffix(got[0], "; game_type 0; game_mode 0; tv_enable 1; tv_delay 0; host_workshop_map "+w.ID) {
-		t.Fatalf("stap 1: %s", got[0])
+	if !strings.HasSuffix(got, "mp_friendlyfire 0; "+w.Cmd+"; mp_warmup_end") || strings.Contains(got, "logaddress") {
+		t.Fatalf("stap 2 (zonder logsetup): %s", got)
 	}
-	if !strings.HasSuffix(got[1], "mp_friendlyfire 0; "+w.Cmd+"; mp_warmup_end") {
-		t.Fatalf("stap 2: %s", got[1])
-	}
+	checkLengths(t, s)
 }
 
 func TestModes(t *testing.T) {
@@ -105,30 +105,31 @@ func TestModes(t *testing.T) {
 	must(c.Fun(ctx, "5", "de_mirage", nil))
 	must(c.Wingman(ctx, "de_nuke", nil))
 	must(c.Retakes(ctx, 7, "de_cache", nil))
-	got := s.CommandsExcept("status")
-	checks := []struct {
-		i    int
-		want string
-	}{
-		{0, "game_type 1; game_mode 0; changelevel ar_baggage"},
-		{1, presets.Base + "; mp_warmup_end"},
-		{2, "game_type 1; game_mode 2; changelevel de_dust2"},
-		{3, "mp_teammates_are_enemies 1"},
-		{4, "game_type 0; game_mode 0; changelevel de_mirage"},
-		{5, "sv_gravity 250"},
-		{6, "game_type 0; game_mode 2; changelevel de_nuke"},
-		{7, `mp_teamname_2 "Kelder"`},
-		{8, "game_type 0; game_mode 5; changelevel de_cache"},
-		{9, "mp_retake_t_count 3; mp_retake_ct_count 4"},
+	got := strings.Join(rcontest.Flatten(s.CommandsExcept("status")), "; ")
+	checks := []string{
+		"game_type 1; game_mode 0; changelevel ar_baggage",
+		presets.Base + "; mp_warmup_end",
+		"game_type 1; game_mode 2; changelevel de_dust2",
+		"mp_teammates_are_enemies 1",
+		"game_type 0; game_mode 0; changelevel de_mirage",
+		"sv_gravity 250",
+		"game_type 0; game_mode 2; changelevel de_nuke",
+		`mp_teamname_2 "Kelder"`,
+		"game_type 0; game_mode 5; changelevel de_cache",
+		"mp_retake_t_count 3; mp_retake_ct_count 4",
 	}
-	if len(got) != 10 {
-		t.Fatalf("%d commando's: %q", len(got), got)
-	}
-	for _, ch := range checks {
-		if !strings.Contains(got[ch.i], ch.want) {
-			t.Errorf("commando %d mist %q: %s", ch.i, ch.want, got[ch.i])
+	pos := 0
+	for i, want := range checks {
+		j := strings.Index(got[pos:], want)
+		if j < 0 {
+			t.Fatalf("stuk %d (%q) ontbreekt of staat niet op volgorde:\n%s", i, want, got)
 		}
+		pos += j + len(want)
 	}
+	if n := strings.Count(got, "; changelevel "); n != 5 {
+		t.Fatalf("%d keer changelevel: %s", n, got)
+	}
+	checkLengths(t, s)
 	if err := c.Retakes(ctx, 3, "de_cache", nil); err == nil {
 		t.Error("3 spelers moet fout geven")
 	}
@@ -187,7 +188,7 @@ func TestCustomLieloWait(t *testing.T) {
 	}
 	got := s.CommandsExcept("status")
 	want := []string{presets.Reset + "; game_type 0; game_mode 1; changelevel de_train", presets.Base + "; mp_warmup_end", LogSetupCommand("http://h:1/log/x")}
-	if !reflect.DeepEqual(got, want) {
+	if !reflect.DeepEqual(rcontest.Flatten(got), rcontest.Flatten(want)) {
 		t.Fatalf("commando's:\n%q", got)
 	}
 	if r, _ := c.LastRules(); r != presets.Base+"; mp_warmup_end" {
@@ -259,5 +260,16 @@ func TestStage1Failure(t *testing.T) {
 	c := New(cl)
 	if err := c.ArmsRace(context.Background(), "ar_shoots", nil); err == nil || !strings.Contains(err.Error(), "stap 1") {
 		t.Fatalf("verwacht fout in stap 1, kreeg %v", err)
+	}
+}
+
+// checkLengths: geen enkel pakket mag langer zijn dan de server uitvoert
+// (anders valt de rest, zoals de changelevel, stil weg).
+func checkLengths(t *testing.T, s *rcontest.Server) {
+	t.Helper()
+	for _, c := range s.Commands() {
+		if len(c) > rcon.MaxCommand {
+			t.Errorf("pakket van %d tekens: %s", len(c), c)
+		}
 	}
 }

@@ -978,7 +978,30 @@ function Read-RconPacket($Stream) {
     Body = [Text.Encoding]::UTF8.GetString($data, 8, $len - 10)
   }
 }
-function Invoke-Rcon([string]$Command, [switch]$Quiet) {
+# CS2 voert maar 511 tekens van een rcon-regel uit; de rest (bijv. de changelevel
+# aan het eind) valt stil weg. Daarom lange regels in delen van max. 480 tekens,
+# alleen gesplitst op ';' tussen commando's (niet binnen aanhalingstekens).
+function Split-Cmd([string]$Line, [int]$Max = 480) {
+  if ($Line.Length -le $Max) { return ,@($Line) }
+  $cmds = New-Object System.Collections.Generic.List[string]
+  $q = $false; $start = 0
+  for ($i = 0; $i -lt $Line.Length; $i++) {
+    $ch = $Line[$i]
+    if ($ch -eq [char]34) { $q = -not $q }
+    elseif ($ch -eq [char]59 -and -not $q) { $cmds.Add($Line.Substring($start, $i - $start)); $start = $i + 1 }
+  }
+  $cmds.Add($Line.Substring($start))
+  $out = New-Object System.Collections.Generic.List[string]; $cur = ''
+  foreach ($c in $cmds) {
+    $c = $c.Trim(); if (-not $c) { continue }
+    if (-not $cur) { $cur = $c }
+    elseif ($cur.Length + 2 + $c.Length -le $Max) { $cur += '; ' + $c }
+    else { $out.Add($cur); $cur = $c }
+  }
+  if ($cur) { $out.Add($cur) }
+  , $out.ToArray()
+}
+function Invoke-RconOne([string]$Command) {
   $client = New-Object Net.Sockets.TcpClient
   try {
     $iar = $client.BeginConnect($Cfg.Server, [int]$Cfg.Port, $null, $null)
@@ -993,13 +1016,21 @@ function Invoke-Rcon([string]$Command, [switch]$Quiet) {
     $out = New-Object Text.StringBuilder
     $s.ReadTimeout = 2500
     try { while ($true) { $pk = Read-RconPacket $s; [void]$out.Append($pk.Body); $s.ReadTimeout = 400 } } catch {}
-    $text = $out.ToString().Trim()
-    if (-not $Quiet) {
-      Write-Host "> verstuurd naar $($Cfg.Server):$($Cfg.Port)" -ForegroundColor DarkGray
-      if ($text) { Write-Host $text }
-    }
-    $true
+    $out.ToString().Trim()
   } finally { $client.Close() }
+}
+function Invoke-Rcon([string]$Command, [switch]$Quiet) {
+  $texts = @()
+  foreach ($part in (Split-Cmd $Command)) {
+    $t = Invoke-RconOne $part
+    if ($t) { $texts += $t }
+  }
+  $text = $texts -join "`n"
+  if (-not $Quiet) {
+    Write-Host "> verstuurd naar $($Cfg.Server):$($Cfg.Port)" -ForegroundColor DarkGray
+    if ($text) { Write-Host $text }
+  }
+  $true
 }
 function Send([string]$Command) {
   try { [void](Invoke-Rcon $Command) } catch { Write-Host "Mislukt: $($_.Exception.Message)" -ForegroundColor Red }
@@ -1336,6 +1367,32 @@ function build() {
   return {step1, step2, mode};
 }
 const rconify = s => s.split(';').map(x => x.trim()).filter(Boolean).map(x => 'rcon ' + x).join('; ');
+// CS2 voert maar 511 tekens van een regel uit; de rest (bijv. de changelevel) valt stil weg.
+// Daarom lange regels in stukken van hooguit 480 tekens, alleen gesplitst tussen commando's.
+function chunks(line, max = 480) {
+  if (line.length <= max) return [line];
+  const cmds = []; let q = false, start = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') q = !q;
+    else if (line[i] === ';' && !q) { cmds.push(line.slice(start, i)); start = i + 1; }
+  }
+  cmds.push(line.slice(start));
+  const out = []; let cur = '';
+  for (let c of cmds) {
+    c = c.trim(); if (!c) continue;
+    if (!cur) cur = c;
+    else if (cur.length + 2 + c.length <= max) cur += '; ' + c;
+    else { out.push(cur); cur = c; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function blocks(title, line, hint) {
+  const parts = chunks(line);
+  if (parts.length === 1) return block(title, line, hint);
+  return parts.map((p, i) => block(`${title}, regel ${i + 1} van ${parts.length}`, p,
+    i === 0 ? (hint ? hint + ' ' : '') + 'Te lang voor één regel (CS2 voert maar 511 tekens uit): plak de regels één voor één, in deze volgorde.' : '')).join('');
+}
 
 function block(title, text, hint) {
   return `<div class="out"><div class="hd"><b>${esc(title)}</b><button type="button" class="small" data-copy="${esc(text)}">Kopieer</button></div><pre>${esc(text)}</pre>${hint ? `<p class="hint">${hint}</p>` : ''}</div>`;
@@ -1362,13 +1419,13 @@ function render() {
   if (tgt === 'tool') {
     html = block('Plak bij [C] in de LieLoLan-tool', `${step1}; lielo_wait 15; ${step2}`, 'De tool stuurt stap 1, wacht tot de map geladen is en stuurt dan stap 2.');
   } else if (tgt === 'con') {
-    html = block('Stap 1: modus en map', step1, 'Plak in de console van de host of in het servervenster. Geen map geladen (net opgestart)? Vervang <code>changelevel</code> door <code>map</code>.')
-         + block('Stap 2: regels (zodra de map geladen is)', step2);
+    html = blocks('Stap 1: modus en map', step1, 'Plak in de console van de host of in het servervenster. Geen map geladen (net opgestart)? Vervang <code>changelevel</code> door <code>map</code>.')
+         + blocks('Stap 2: regels (zodra de map geladen is)', step2);
   } else {
     const ip = $('ip').value.trim(), pw = $('pw').value.trim();
     html = block('Eenmalig: verbinden', `rcon_address ${ip}:27015; rcon_password ${pw}`, 'Alleen vanuit het hoofdmenu, niet terwijl je op die server speelt.')
-         + block('Stap 1: modus en map', rconify(step1))
-         + block('Stap 2: regels (na ±15 seconden)', rconify(step2));
+         + blocks('Stap 1: modus en map', rconify(step1))
+         + blocks('Stap 2: regels (na ±15 seconden)', rconify(step2));
   }
   $('outs').innerHTML = html;
   $('qchint').textContent = tgt === 'tool' ? 'In de tool zijn dit losse toetsen (zie de letters). Klik om het commando te kopiëren.' : 'Klik om het commando te kopiëren.';

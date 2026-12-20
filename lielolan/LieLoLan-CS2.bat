@@ -143,7 +143,30 @@ function Read-RconPacket($Stream) {
     Body = [Text.Encoding]::UTF8.GetString($data, 8, $len - 10)
   }
 }
-function Invoke-Rcon([string]$Command, [switch]$Quiet) {
+# CS2 voert maar 511 tekens van een rcon-regel uit; de rest (bijv. de changelevel
+# aan het eind) valt stil weg. Daarom lange regels in delen van max. 480 tekens,
+# alleen gesplitst op ';' tussen commando's (niet binnen aanhalingstekens).
+function Split-Cmd([string]$Line, [int]$Max = 480) {
+  if ($Line.Length -le $Max) { return ,@($Line) }
+  $cmds = New-Object System.Collections.Generic.List[string]
+  $q = $false; $start = 0
+  for ($i = 0; $i -lt $Line.Length; $i++) {
+    $ch = $Line[$i]
+    if ($ch -eq [char]34) { $q = -not $q }
+    elseif ($ch -eq [char]59 -and -not $q) { $cmds.Add($Line.Substring($start, $i - $start)); $start = $i + 1 }
+  }
+  $cmds.Add($Line.Substring($start))
+  $out = New-Object System.Collections.Generic.List[string]; $cur = ''
+  foreach ($c in $cmds) {
+    $c = $c.Trim(); if (-not $c) { continue }
+    if (-not $cur) { $cur = $c }
+    elseif ($cur.Length + 2 + $c.Length -le $Max) { $cur += '; ' + $c }
+    else { $out.Add($cur); $cur = $c }
+  }
+  if ($cur) { $out.Add($cur) }
+  , $out.ToArray()
+}
+function Invoke-RconOne([string]$Command) {
   $client = New-Object Net.Sockets.TcpClient
   try {
     $iar = $client.BeginConnect($Cfg.Server, [int]$Cfg.Port, $null, $null)
@@ -158,13 +181,21 @@ function Invoke-Rcon([string]$Command, [switch]$Quiet) {
     $out = New-Object Text.StringBuilder
     $s.ReadTimeout = 2500
     try { while ($true) { $pk = Read-RconPacket $s; [void]$out.Append($pk.Body); $s.ReadTimeout = 400 } } catch {}
-    $text = $out.ToString().Trim()
-    if (-not $Quiet) {
-      Write-Host "> verstuurd naar $($Cfg.Server):$($Cfg.Port)" -ForegroundColor DarkGray
-      if ($text) { Write-Host $text }
-    }
-    $true
+    $out.ToString().Trim()
   } finally { $client.Close() }
+}
+function Invoke-Rcon([string]$Command, [switch]$Quiet) {
+  $texts = @()
+  foreach ($part in (Split-Cmd $Command)) {
+    $t = Invoke-RconOne $part
+    if ($t) { $texts += $t }
+  }
+  $text = $texts -join "`n"
+  if (-not $Quiet) {
+    Write-Host "> verstuurd naar $($Cfg.Server):$($Cfg.Port)" -ForegroundColor DarkGray
+    if ($text) { Write-Host $text }
+  }
+  $true
 }
 function Send([string]$Command) {
   try { [void](Invoke-Rcon $Command) } catch { Write-Host "Mislukt: $($_.Exception.Message)" -ForegroundColor Red }

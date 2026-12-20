@@ -3,6 +3,7 @@ package rcon_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -235,5 +236,56 @@ func TestCloseDuringExec(t *testing.T) {
 	// Daarna verbindt een Exec gewoon opnieuw.
 	if out, err := c.Exec(context.Background(), "echo weer"); err != nil || out != "weer" {
 		t.Fatalf("%q %v", out, err)
+	}
+}
+
+// TestSplitCommand: lange regels gaan in stukken van hooguit max bytes, alleen
+// gesplitst op ';' buiten aanhalingstekens, in dezelfde volgorde.
+func TestSplitCommand(t *testing.T) {
+	if got := rcon.SplitCommand("status", 10); len(got) != 1 || got[0] != "status" {
+		t.Fatalf("kort: %q", got)
+	}
+	line := `a 1; b "x;y"; c 3; ; d 4`
+	got := rcon.SplitCommand(line, 12)
+	want := []string{`a 1; b "x;y"`, `c 3; d 4`}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("kreeg %q", got)
+	}
+	// Eén te lang commando blijft heel.
+	long := "say " + strings.Repeat("x", 30)
+	if got := rcon.SplitCommand("a; "+long+"; b", 10); len(got) != 3 || got[1] != long {
+		t.Fatalf("te lang commando: %q", got)
+	}
+}
+
+// TestExecLongCommand: de echte CS2-server voert maar 511 tekens van een
+// regel uit (serverlog 20-12-2026: de changelevel aan het eind viel weg). Een
+// lange regel moet in delen gaan, zodat het laatste commando aankomt.
+func TestExecLongCommand(t *testing.T) {
+	s := start(t)
+	c := fast(rcon.New(s.Addr(), "geheim"))
+	defer c.Close()
+	var parts []string
+	for i := 0; len(strings.Join(parts, "; ")) < 1200; i++ {
+		parts = append(parts, fmt.Sprintf("mp_test_cvar_%03d %d", i, i))
+	}
+	line := strings.Join(parts, "; ") + `; mp_teamname_1 "A;B"; changelevel de_inferno`
+	if _, err := c.Exec(context.Background(), line); err != nil {
+		t.Fatal(err)
+	}
+	got := s.Commands()
+	if len(got) < 3 {
+		t.Fatalf("verwacht meerdere pakketten: %d", len(got))
+	}
+	for _, g := range got {
+		if len(g) > rcon.MaxCommand {
+			t.Fatalf("pakket van %d tekens", len(g))
+		}
+	}
+	if strings.Join(got, "; ") != line {
+		t.Fatalf("commando's kwamen anders aan:\n%s", strings.Join(got, "\n"))
+	}
+	if !strings.HasSuffix(got[len(got)-1], "changelevel de_inferno") {
+		t.Fatalf("changelevel niet aangekomen: %q", got[len(got)-1])
 	}
 }

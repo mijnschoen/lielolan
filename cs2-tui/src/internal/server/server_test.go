@@ -371,7 +371,7 @@ func TestAfterStart(t *testing.T) {
 	}
 	got := srv.Commands()
 	want := []string{"status", presets.CompRules(24, "Zolder", "Kelder"), control.LogSetupCommand("http://127.0.0.1:27080/log/abc")}
-	if !reflect.DeepEqual(got, want) {
+	if !reflect.DeepEqual(rcontest.Flatten(got), rcontest.Flatten(want)) {
 		t.Fatalf("commando's = %q", got)
 	}
 	if r, _ := ctrl.LastRules(); r != want[1] {

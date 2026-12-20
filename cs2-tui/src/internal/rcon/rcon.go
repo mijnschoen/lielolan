@@ -17,6 +17,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -164,9 +165,92 @@ func (c *Client) Connected() bool { return c.connected.Load() }
 // verbinden, aanmelden (ErrAuth) en versturen. Een verbinding die
 // intussen door de server gesloten is, wordt vóór het versturen vervangen,
 // zodat een commando nooit twee keer gaat.
+//
+// Een commando langer dan MaxCommand bytes wordt op de ';' tussen de
+// commando's in delen gesplitst (zie SplitCommand), want CS2 kapt een
+// RCON-regel stil af op 511 tekens: de rest (bijv. de changelevel aan het
+// eind) zou dan nooit uitgevoerd worden. De delen gaan na elkaar, elk als
+// eigen pakket; de uitvoer is die van alle delen samen.
 func (c *Client) Exec(parent context.Context, command string) (string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	parts := SplitCommand(command, MaxCommand)
+	if len(parts) <= 1 {
+		return c.execLocked(parent, command)
+	}
+	var outs []string
+	for _, part := range parts {
+		out, err := c.execLocked(parent, part)
+		if out != "" {
+			outs = append(outs, out)
+		}
+		if err != nil {
+			return strings.Join(outs, "\n"), err
+		}
+	}
+	return strings.Join(outs, "\n"), nil
+}
+
+// MaxCommand is de grootste lengte (in bytes) van één RCON-commandoregel die
+// de client in één pakket stuurt. CS2 kapt af op 511 tekens (gezien in het
+// serverlog van 20-12-2026); 480 laat wat marge.
+const MaxCommand = 480
+
+// SplitCommand deelt een regel met commando's (gescheiden door ';') op in
+// stukken van hooguit max bytes. Er wordt alleen gesplitst op een ';' buiten
+// aanhalingstekens, zodat elk commando heel blijft en de volgorde gelijk
+// blijft. Eén commando dat zelf langer is dan max blijft een eigen (te lang)
+// stuk. Lege commando's vallen weg. Past alles, dan één stuk: de regel zelf.
+func SplitCommand(line string, max int) []string {
+	if len(line) <= max {
+		return []string{line}
+	}
+	var out []string
+	cur := ""
+	for _, cmd := range Statements(line) {
+		switch {
+		case cur == "":
+			cur = cmd
+		case len(cur)+2+len(cmd) <= max:
+			cur += "; " + cmd
+		default:
+			out = append(out, cur)
+			cur = cmd
+		}
+	}
+	if cur != "" {
+		out = append(out, cur)
+	}
+	return out
+}
+
+// Statements deelt een regel op in losse commando's: gesplitst op ';' buiten
+// aanhalingstekens, getrimd, zonder lege.
+func Statements(line string) []string {
+	var out []string
+	add := func(s string) {
+		if s = strings.TrimSpace(s); s != "" {
+			out = append(out, s)
+		}
+	}
+	inQuote, start := false, 0
+	for i := 0; i < len(line); i++ {
+		switch line[i] {
+		case '"':
+			inQuote = !inQuote
+		case ';':
+			if !inQuote {
+				add(line[start:i])
+				start = i + 1
+			}
+		}
+	}
+	add(line[start:])
+	return out
+}
+
+// execLocked stuurt één commandoregel als één pakket (onder mu).
+func (c *Client) execLocked(parent context.Context, command string) (string, error) {
 	if err := parent.Err(); err != nil {
 		return "", err
 	}

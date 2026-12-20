@@ -178,18 +178,12 @@ func TestCompetitiveSwitchSendsStages(t *testing.T) {
 	}
 	cmd := press(m, "down", "enter") // tweede map: de_inferno
 	runCmd(t, m, cmd)
-	got := srv.CommandsExcept("status")
-	if len(got) != 3 {
-		t.Fatalf("verwacht stap 1, stap 2, logsetup; kreeg %q", got)
-	}
-	if !strings.Contains(got[0], "changelevel de_inferno") || !strings.Contains(got[0], "game_mode 1") {
-		t.Fatalf("stap 1: %q", got[0])
-	}
-	if !strings.Contains(got[1], "mp_maxrounds 24") {
-		t.Fatalf("stap 2: %q", got[1])
-	}
-	if !strings.Contains(got[2], "logaddress_add_http") || !strings.Contains(got[2], "/log/test42") {
-		t.Fatalf("logsetup: %q", got[2])
+	got := strings.Join(rcontest.Flatten(srv.CommandsExcept("status")), "; ")
+	i1 := strings.Index(got, "game_mode 1; changelevel de_inferno")
+	i2 := strings.Index(got, "mp_maxrounds 24")
+	i3 := strings.Index(got, `logaddress_add_http "http://127.0.0.1:27080/log/test42"`)
+	if i1 < 0 || i2 < i1 || i3 < i2 {
+		t.Fatalf("verwacht stap 1, stap 2, logsetup; kreeg %s", got)
 	}
 	if !strings.Contains(m.flash, "klaar") {
 		t.Fatalf("flash %q", m.flash)
@@ -202,14 +196,13 @@ func TestFunAndCustomAndUneven(t *testing.T) {
 	press(m, "5")
 	press(m, "enter") // eerste fun-ronde
 	runCmd(t, m, press(m, "enter"))
-	got := srv.CommandsExcept("status")
-	if len(got) < 2 || !strings.Contains(got[0], "changelevel de_dust2") {
+	if got := strings.Join(srv.CommandsExcept("status"), "; "); !strings.Contains(got, "changelevel de_dust2") {
 		t.Fatalf("fun: %q", got)
 	}
 	press(m, "c")
 	typeText(m, "say hoi allemaal")
 	runCmd(t, m, press(m, "enter"))
-	got = srv.Commands()
+	got := srv.Commands()
 	if got[len(got)-1] != "say hoi allemaal" {
 		t.Fatalf("eigen commando: %q", got[len(got)-1])
 	}

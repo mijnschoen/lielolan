@@ -225,8 +225,8 @@ func TestDemo(t *testing.T) {
 	cmd := press(m, "1")
 	cmd = press(m, "down", "enter")
 	runCmd(t, m, cmd)
-	got := srv.CommandsExcept("status")
-	if len(got) < 1 || !strings.Contains(got[0], "tv_enable 1; tv_delay 0") || !strings.Contains(got[0], "changelevel de_inferno") {
+	got := strings.Join(srv.CommandsExcept("status"), "; ")
+	if !strings.Contains(got, "tv_enable 1; tv_delay 0; changelevel de_inferno") {
 		t.Fatalf("stap 1: %q", got)
 	}
 	postFixture(t, a) // Match_Start 20:02:00, Game Over, Match_Start 20:07:01
@@ -257,7 +257,7 @@ func TestDemo(t *testing.T) {
 	cmd = press(m, "1")
 	cmd = press(m, "enter")
 	runCmd(t, m, cmd)
-	if c := srv.Commands()[n]; !strings.Contains(c, "tv_enable 0") || strings.Contains(c, "tv_enable 1") {
+	if c := strings.Join(srv.Commands()[n:], "; "); !strings.Contains(c, "tv_enable 0; changelevel") || strings.Contains(c, "tv_enable 1") {
 		t.Fatalf("stap 1 na uit: %q", c)
 	}
 	if DemoName(`workshop/123/awp lego"`, time.Date(2026, 12, 20, 1, 2, 3, 0, time.Local)) != "lielolan_awp_lego__20261220-010203" {
